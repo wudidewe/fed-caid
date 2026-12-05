@@ -6,6 +6,7 @@ authors:
   - family-names: Liu
     given-names: Lu
 version: "1.0.0"
+doi: "10.5281/zenodo.24857830"
 repository-code: "https://github.com/wudidewe/fed-caid"
 license: Apache-2.0
 abstract: "Research software for reproducible intrusion-detection experiments, matched local and federated score adaptation, and explicitly scoped additive-sharing protocol validation."
