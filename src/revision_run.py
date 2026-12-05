@@ -694,6 +694,7 @@ def _run_case(
     *,
     controlled_target=None,
     controlled_preflight=None,
+    portable_replay=None,
 ):
     profile = {
         **DATASET_PARAMETERS[name],
@@ -888,6 +889,7 @@ def _run_case(
             predictions, q, diagnostics = run_adapter_ablations(
                 adapter_inputs, args, modes=BALANCED_MODES, portable_fixed_alarm=True,
                 observe_scores=class_cal_observer.observe if class_cal_observer else None,
+                **({'observe_fitted': portable_replay.capture_vector} if portable_replay is not None else {}),
             )
             shared_alarms = [
                 ('base_threshold', 'fixed_base_local', 'fixed_base_full'),
@@ -918,6 +920,8 @@ def _run_case(
                             raise AssertionError(f'Portable detector scores or alarms changed in {other}')
                     alarms.append(sha256(mask.tobytes()).hexdigest())
                 diagnostics.setdefault('fixed_alarm_sha256_by_client', {})[base] = alarms
+            if portable_replay is not None:
+                portable_replay.capture_development(roster, adapter_inputs, predictions, q)
         elif scenario == 'balance':
             predictions, q, diagnostics = run_adapter_ablations(adapter_inputs, args, modes=BALANCED_MODES)
         elif is_transfer or is_temporal:

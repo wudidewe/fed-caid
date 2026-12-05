@@ -482,6 +482,7 @@ def run_adapter_ablations(
     modes=MODES,
     include_development=False,
     observe_scores=None,
+    observe_fitted=None,
     observe_operating=None,
     fixed_base_alarm=False,
     portable_fixed_alarm=False,
@@ -580,6 +581,8 @@ def run_adapter_ablations(
                 local_vector,
                 args,
             )
+            if observe_fitted is not None and local_vector is not None:
+                observe_fitted(mode, index, local_vector)
             if observe_scores is not None:
                 observe_scores(mode, index, eval_p, pred)
             if portable_fixed_alarm and mode in PORTABLE_FIXED_MODES:

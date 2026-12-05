@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import multiprocessing as mp
 import secrets
@@ -490,6 +491,11 @@ class SecureAggregationSession:
             self._active = None
             self._submitted = set()
             self._counters = None
+            if not np.any(mean):
+                logging.getLogger(__name__).warning(
+                    'Round %d decoded an all-zero mean update at fixed-point scale %d.',
+                    contract.round_index, contract.scale,
+                )
             return mean, receipt
 
     def close(self):

@@ -29,7 +29,10 @@ PROJECT = Path(__file__).resolve().parent
 
 def _parse_args(argv):
     """Read optional diagnostics and the LAN worker settings."""
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        description=__doc__, allow_abbrev=False,
+        epilog='Use "python main.py reserved-test --help" for the dual head reserved TEST evaluation.',
+    )
     _add_modes(parser)
     parser.add_argument('--hulk-manifest', type=Path)
     parser.add_argument('--hulk-2018-source', type=Path,
@@ -334,9 +337,12 @@ def _missing_import(error):
 
 def main(argv=None):
     """Start the configured workflow and return a process exit code."""
-    args = _parse_args(argv)
+    arguments = sys.argv[1:] if argv is None else list(argv)
     try:
-        return _run(args)
+        if arguments[:1] == ['reserved-test']:
+            from src import revision_reserved_test
+            return revision_reserved_test.main(arguments[1:])
+        return _run(_parse_args(arguments))
     except KeyboardInterrupt:
         print('FedCAID | 已停止。运行目录内保留已写入的回执。', flush=True)
         return 130

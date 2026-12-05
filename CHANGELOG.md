@@ -1,5 +1,14 @@
 # Changelog
 
+## Reserved TEST and public validation
+
+- Add a separate grouped TEST evaluation for the primary dual head detector,
+  using the locked scalar CAL rule and a replay of the grouped VAL benchmark.
+- Restore the public unit tests and run them alongside the demo, smoke suite
+  and wheel check in CI.
+- Warn when a communication round decodes to an exactly zero mean update.
+  The compact adapter retains the original encoding scale and receipt format.
+
 ## Unreleased — consolidated review workflow
 
 - Run dual head TabM with client scalar CAL as the primary benchmark on four

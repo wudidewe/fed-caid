@@ -22,8 +22,9 @@ inference outside the checkout.
 The receipt records both `dependency_resolution_tested` and `complete`. The
 job selects PyTorch from its official CPU wheel index.
 
-The [reference source commit](https://github.com/wudidewe/fed-caid/commit/6f72abd255d4782302fd27ac35f8061f529ec141)
-matches the Python source recorded by the 17 November 2026 run. See
+The [benchmark source commit](https://github.com/wudidewe/fed-caid/commit/29fc027963374bb05b9d3f783ad942e59bd8323d)
+contains the source used for the 22 November 2026 development run. The
+reserved TEST entry records its own source and evaluation results. See
 [review evidence](review_evidence.md) for the report tables and evaluation
 populations. Independent acquisition and LAN measurements use the optional
 declarations in [external preflight](external_preflight.md) and

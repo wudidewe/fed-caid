@@ -1,8 +1,9 @@
 # FedCAID
 
-FedCAID compares local and federated intrusion detection on CAN and network flow
-data. It provides matched controls for local adaptation, donor pooling and
-federated aggregation.
+FedCAID is a reproducible benchmark for local and federated intrusion detection
+on vehicle CAN and network flow data. It measures the effect and communication
+cost of compact class score updates and, in separate receiver experiments, shared
+subtype classifiers. Local controls use the same evaluation records.
 
 [![FedCAID checks](https://github.com/wudidewe/fed-caid/actions/workflows/revision.yml/badge.svg)](https://github.com/wudidewe/fed-caid/actions/workflows/revision.yml)
 
@@ -30,7 +31,7 @@ TRAIN rows for each of the four datasets and seeds 42 through 46. Each client
 uses the benign CAL holdout scores to fit and lock one scalar alarm threshold.
 The detector, local adapter and compact federated adapter use that same alarm
 mask when compared on grouped development validation (VAL). The adapters
-change predicted attack subtypes. The fixed 0.70 cutoff uses the same detector
+can change predicted attack subtypes. The fixed 0.70 cutoff uses the same detector
 scores and provides a threshold comparison. Find these results and paired
 estimates under `alarm_comparison/`.
 
@@ -41,12 +42,38 @@ the original method. The Hulk and Exploits experiments compare subtype methods
 under fixed binary alarms. Use `python main.py --class-cal-diagnostics` to run
 the focused class conditioned CAL comparison with its scalar fallback.
 
-The current workflow was verified by the complete local run
+The published development benchmark corresponds to the
+[benchmark source commit](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d)
+and the complete local run
 `run_20261122_075325_718eo9nm` on 22 November 2026. The run plan records the
 source file hashes. It used Windows, Python 3.11.13, PyTorch 2.5.1 with CUDA
 12.1 and an NVIDIA GeForce RTX 4060 Laptop GPU. Earlier results can be traced
 to their own run plans and source commits. See [the review evidence guide](docs/review_evidence.md)
 for the current report tables.
+
+### Evaluate the primary detector on reserved TEST
+
+With the four datasets in place, use the following command from the project root:
+
+```sh
+python main.py reserved-test
+```
+
+In PyCharm, run the same `main.py` with `reserved-test` in the program arguments.
+This protocol rebuilds the dual head model with the published settings. For each
+dataset and seed it checks the partitions, validation confusion matrices, metrics
+and CAL thresholds against the bundled November reference before scoring TEST
+with those fitted models. A failed replay stops the study and identifies the
+failed check. The three branches share the binary alarm mask.
+
+Each run creates a directory under `outputs/reserved_test/` containing
+`metrics_summary.csv`, `paired_intervals.csv`, `per_class.csv` and
+`decision_changes.csv`. Full TEST and unique unseen inputs are reported
+separately. The source captures are shared with development, so this is a
+retrospective holdout. Give `--out` the same directory to continue an interrupted
+run with its original configuration. Run `python main.py reserved-test --help`
+for the dataset and reference options. For a quick CPU check without the data,
+use `python main.py reserved-test --smoke`.
 
 ## Optional CSE-CIC-IDS2018 replay
 
@@ -81,6 +108,7 @@ benchmark and the predeclared independent confirmation.
 ## Check the installation
 
 ```sh
+python -m unittest discover -s tests -v
 python main.py --demo
 python main.py --smoke
 ```
@@ -88,7 +116,12 @@ python main.py --smoke
 `--demo` runs a small synthetic CPU example and saves a receipt in
 `outputs/fedcaid_demo/`. `--smoke` exercises the synthetic integration suite.
 Both print `synthetic_only=True`. These checks require Python dependencies and
-run without the source CSVs. The [364 unit tests used for the reported experiment](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d/tests) are available in the corresponding source revision.
+run without the source CSVs. The current unit tests are in [tests/](tests/).
+The [historical test suite](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d/tests)
+records the 364 tests that accompanied the original benchmark.
+
+The aggregation log reports the round and encoding scale when the decoded mean
+is exactly zero. A zero mean can also arise when nonzero client updates cancel.
 
 ## Results and follow up
 

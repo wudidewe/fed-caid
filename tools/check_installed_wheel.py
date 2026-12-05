@@ -29,7 +29,7 @@ names = {
     for path in package.files
     if path.parts[0] == 'src' and path.suffix == '.py'
 }
-assert {'src', 'src.revision_next', 'src.vendor.tabm', 'src.fedcaid_resources'} <= names
+assert {'src', 'src.revision_next', 'src.revision_reserved_test', 'src.vendor.tabm', 'src.fedcaid_resources'} <= names
 modules = {name: Path(import_module(name).__file__).resolve() for name in names}
 if any(not path.is_relative_to(prefix) for path in modules.values()):
     raise RuntimeError('Wheel imports resolved outside the isolated installation')
@@ -42,6 +42,7 @@ compatibility = (
     'source_normalization_compatibility.json',
 )
 assert all(data.joinpath(name).is_file() for name in compatibility)
+assert data.joinpath('reserved_val_reference.json').is_file()
 expected = ('recipe.json', 'heldout_identities.csv', 'excluded_identities.csv')
 datasets = ('CIC-IoV-2024', 'Car-Hacking', 'CIC-IDS-2017', 'CIC-UNSW-NB15')
 checked = [f'{dataset}/{name}' for dataset in datasets for name in expected
