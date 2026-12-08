@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.metrics import classification_report, confusion_matrix, f1_score, precision_score, roc_auc_score
 from torch import nn
 from torch.nn import functional
 
@@ -23,9 +22,6 @@ sys.modules.setdefault('Utils', sys.modules[__name__])
 core = sys.modules[__name__]
 
 NEURAL_KINDS = ('ple_cross',)
-DETECTOR_OBJECTIVES = ('prior_adjusted', 'class_balanced')
-CLASS_BALANCE_POWER = 0.25
-CLASS_BALANCE_MAX_RATIO = 8.0
 PLE_BOUNDARY_POLICIES = ('clip_to_train_edges', 'extrapolate')
 PLE_BOUNDARY_VERSION = 'train_edges_v1'
 TABM_BASE_ENSEMBLE_SIZE = 4
@@ -253,34 +249,6 @@ def probabilities(logp, temperature=1.0):
     return p / p.sum(1, keepdims=True)
 
 
-def nll(y, p):
-    """Return the mean negative log likelihood of the integer labels under the supplied class probabilities."""
-    return float(-np.log(np.clip(p[np.arange(len(y)), y], 1e-12, 1)).mean())
-
-
-def prediction_metrics(y, p):
-    """Return accuracy, weighted and macro precision and F1, and negative log likelihood for labels and probabilities.
-    """
-    pred, labels = p.argmax(1), np.arange(p.shape[1])
-    return {
-        'accuracy': float((pred == y).mean()),
-        'weighted_precision': float(precision_score(y, pred, labels=labels, average='weighted', zero_division=0)),
-        'macro_precision': float(precision_score(y, pred, labels=labels, average='macro', zero_division=0)),
-        'weighted_f1': float(f1_score(y, pred, labels=labels, average='weighted', zero_division=0)),
-        'macro_f1': float(f1_score(y, pred, labels=labels, average='macro', zero_division=0)),
-        'nll': nll(y, p),
-    }
-
-
-def selection_key(metrics):
-    """Return the model selection tuple from validation metrics when present, or from unprefixed metrics otherwise.
-    """
-    prefix = 'val_' if 'val_weighted_f1' in metrics else ''
-    return tuple(
-        round(metrics[prefix + k], 8) for k in ('weighted_f1', 'macro_f1', 'accuracy', 'weighted_precision')
-    ) + (-metrics[prefix + 'nll'],)
-
-
 def log_prediction(model, x, device, batch=1024):
     """Set the model to evaluation mode and return log class probabilities for input rows scored in device batches.
     """
@@ -376,48 +344,6 @@ def make_model(
     ), bins
 
 
-def class_weights(y, classes=None, *, max_ratio=None):
-    """Calculate inverse-frequency weights with a unit mean over TRAIN rows."""
-    y = np.asarray(y)
-    if y.ndim != 1 or not len(y) or not np.issubdtype(y.dtype, np.integer) or (y < 0).any():
-        raise ValueError('TRAIN labels must be a nonempty vector of nonnegative integers')
-    if classes is None:
-        if not np.array_equal(np.unique(y), np.arange(y.max() + 1)):
-            raise ValueError('TRAIN labels must cover contiguous classes')
-        classes = int(y.max()) + 1
-    if type(classes) is not int or classes < 1 or int(y.max()) >= classes:
-        raise ValueError('TRAIN labels must be in the declared class space')
-    counts = np.bincount(y.astype(np.int64, copy=False), minlength=classes)
-    observed = counts > 0
-    weights = np.zeros(classes)
-    weights[observed] = counts[observed].astype(float) ** -CLASS_BALANCE_POWER
-    if max_ratio is not None:
-        if not np.isfinite(max_ratio) or max_ratio < 1:
-            raise ValueError('Class weight ratio must be finite and at least one')
-        weights[observed] = np.minimum(weights[observed], weights[observed].min() * max_ratio)
-    return weights / np.sum(counts / len(y) * weights)
-
-
-def detector_objective_settings(objective):
-    """Return the settings associated with the selected detector training objective."""
-    if objective not in DETECTOR_OBJECTIVES:
-        raise ValueError(f'Unknown detector objective: {objective}')
-    weighted = objective == 'class_balanced'
-    return {
-        'detector_objective': objective,
-        'class_weight_power': CLASS_BALANCE_POWER if weighted else None,
-        'class_weight_max_ratio': CLASS_BALANCE_MAX_RATIO if weighted else None,
-        'class_weight_scope': ('local TRAIN, unit sample-weighted mean, absent classes zero' if weighted else None),
-    }
-
-
-def detector_class_weights(y, classes, objective):
-    """Return local TRAIN class weights for the selected objective, or None when it uses no weights."""
-    settings = detector_objective_settings(objective)
-    ratio = settings['class_weight_max_ratio']
-    return None if ratio is None else class_weights(y, classes, max_ratio=ratio)
-
-
 def classification_losses(logits, labels, weights=None):
     """Return per row cross entropy averaged over ensemble members, with optional weights indexed by label."""
     if logits.ndim == 2:
@@ -431,83 +357,6 @@ def classification_losses(logits, labels, weights=None):
     return loss if weights is None else loss * weights[labels]
 
 
-def diagnostic_rows(y, cap=10000):
-    """Return sorted row indices for a deterministic class aware sample of the labels within the supplied cap."""
-    rng = np.random.default_rng(123)
-    if len(y) <= cap:
-        return np.arange(len(y))
-    counts = np.bincount(y)
-    if cap < len(counts):
-        raise ValueError('Diagnostic cap must cover all classes')
-    minimum = np.minimum(counts, 256)
-    if minimum.sum() > cap:
-        minimum = np.minimum(counts, cap // len(counts))
-    remaining = cap - int(minimum.sum())
-    quotas = np.minimum(counts, minimum + np.floor(remaining * counts / len(y)).astype(int))
-    while quotas.sum() > cap:
-        quotas[np.argmax(quotas)] -= 1
-    selected = []
-    for c, n in enumerate(counts):
-        selected.extend(rng.choice(np.flatnonzero(y == c), int(quotas[c]), replace=False))
-    return np.sort(np.asarray(selected, dtype=np.int64))
-
-
-def calibrate(logp, y):
-    """Select a temperature and a benign alarm cutoff from CAL log scores and labels and return fit diagnostics."""
-    grid = np.unique(np.r_[1.0, np.geomspace(0.25, 4, 81)])
-    temperature = float(min(grid, key=lambda t: nll(y, probabilities(logp, t))))
-    p = probabilities(logp, temperature)
-    benign = 1 - p[y == 0, 0]
-    if not len(benign):
-        raise ValueError('CAL benign support required')
-    threshold = float(np.nextafter(np.quantile(benign, 0.99, method='higher'), np.inf))
-    return {
-        'temperature': temperature,
-        'attack_threshold': threshold,
-        'fit_role': 'CAL',
-        'cal_far': float((benign >= threshold).mean()),
-    }
-
-
-def client_partitions(parts, classes, clients, alpha, seed_value, cap):
-    """Create fixed label-skew clients for simulation, not real vehicle identities."""
-    rng = np.random.default_rng(seed_value)
-    rates = rng.dirichlet(np.full(clients, alpha), size=classes)
-    result = [{r: [] for r in parts} for _ in range(clients)]
-    for role, (_, y) in parts.items():
-        for c in range(classes):
-            rows = rng.permutation(np.flatnonzero(y == c))
-            cuts = np.cumsum(rng.multinomial(len(rows), rates[c]))[:-1]
-            for i, indices in enumerate(np.split(rows, cuts)):
-                result[i][role].append(indices)
-    for client in result:
-        for role, rows in client.items():
-            rows = rng.permutation(np.concatenate(rows))
-            limit = cap if role == 'train' else max(64, cap // 3) if cap else 0
-            if limit:
-                rows = rows[:limit]
-            if not len(rows):
-                raise ValueError('Empty simulated client role; use more rows or larger Dirichlet alpha')
-            client[role] = rows
-    return result
-
-
-def synthetic_data(index):
-    """Four tiny, different-feature-space fixtures; never research evidence."""
-    rng = np.random.default_rng(1700 + index)
-    classes, width = 3 + index % 2, 4 + index * 2
-    parts = {}
-    for role, n in (('train', 480), ('cal', 240), ('val', 240)):
-        y = np.arange(n, dtype=np.int64) % classes
-        x = rng.normal(size=(n, width)) + y[:, None] * 0.6
-        parts[role] = (x.astype(np.float32), y)
-    return (
-        parts,
-        ['BENIGN'] + [f'ATTACK_{c}' for c in range(1, classes)],
-        [f'f{i}' for i in range(width)],
-    )
-
-
 def load_development(path):
     """Load only the pre-existing development roles, never TEST/confirmation."""
     from .data_io import load_data, read_json
@@ -518,7 +367,7 @@ def load_development(path):
             f'{xy}_{r}' for xy in ('X', 'y') for r in ('train', 'val', 'cal')
         }
         if set(archive.files) != expected:
-            raise ValueError('Privacy input must contain exactly TRAIN/VAL/CAL; TEST/confirmation forbidden')
+            raise ValueError('Development archive must contain exactly TRAIN, VAL, CAL and their metadata')
     preparation = path.parent / 'preparation.json'
     if preparation.exists():
         audit = read_json(preparation)
@@ -548,15 +397,6 @@ def cached_train_log_prior(y, classes):
         raise ValueError('Nonempty TRAIN labels in the public class space required')
     prior = (counts + 0.5) / (counts.sum() + 0.5 * classes)
     return np.where(counts > 0, np.log(prior), 0.0).astype(np.float64)
-
-
-def split_calibration(rows, fraction=0.5, seed_value=42):
-    """Return seeded fit and holdout position arrays for the supplied CAL row count and fit fraction."""
-    if rows < 1 or not 0 < fraction < 1:
-        raise ValueError('Nonempty CAL and a split fraction between zero and one required')
-    order = np.random.default_rng(seed_value).permutation(rows)
-    count = min(rows - 1, max(1, int(rows * fraction))) if rows > 1 else 1
-    return order[:count], order[count:]
 
 
 def empirical_alarm_threshold(p, y, target_far=0.01, floor=0.5, min_benign_rows=0, insufficient_policy='floor'):
@@ -612,21 +452,6 @@ def empirical_alarm_threshold(p, y, target_far=0.01, floor=0.5, min_benign_rows=
     }
 
 
-def subtype_joint_probabilities(p, attack_subtype_scores=None):
-    """Joint probabilities for NLL/reporting; binary decisions retain original q."""
-    if attack_subtype_scores is None:
-        return p
-    scores = np.asarray(attack_subtype_scores, dtype=np.float64)
-    p = np.asarray(p, dtype=np.float64)
-    if scores.shape != (len(p), p.shape[1] - 1) or not np.isfinite(scores).all() or (scores < 0).any():
-        raise ValueError('Finite nonnegative attack subtype scores with matching classes required')
-    total = scores.sum(1, keepdims=True)
-    conditional = np.divide(scores, total, out=np.full_like(scores, 1 / scores.shape[1]), where=total > 0)
-    joint = p.copy()
-    joint[:, 1:] = p[:, 1:].sum(1, keepdims=True) * conditional
-    return joint
-
-
 def hierarchical_decisions(p, threshold=0.5, attack_subtype_scores=None):
     """Return binary attack scores and alerts, attack subtype labels and final multiclass predictions.
 
@@ -652,66 +477,3 @@ def hierarchical_decisions(p, threshold=0.5, attack_subtype_scores=None):
         'predicted': np.where(alert, subtype, 0),
         'threshold': threshold,
     }
-
-
-def risk_metrics(y, p, names=None, threshold=0.5, attack_subtype_scores=None):
-    """Return binary and multiclass metrics for the supplied labels and class probabilities.
-
-    Use the given class order, alarm thresholds and optional subtype scores for hierarchical decisions.
-    """
-    y = np.asarray(y)
-    q, attack = p[:, 1:].sum(1), y > 0
-    joint = subtype_joint_probabilities(p, attack_subtype_scores)
-    argmax_metrics = core.prediction_metrics(y, joint)
-    result = {
-        'nll': argmax_metrics['nll'],
-        **{'argmax_' + k: argmax_metrics[k] for k in ('accuracy', 'weighted_f1', 'macro_f1')},
-    }
-    result.update(
-        binary_brier=float(np.mean((q - attack) ** 2)),
-        binary_nll=float(-np.mean(np.where(attack, np.log(np.clip(q, 1e-12, 1)), np.log(np.clip(1 - q, 1e-12, 1))))),
-        far_at_half=float((q[~attack] > 0.5).mean()) if (~attack).any() else None,
-        fnr_at_half=float((q[attack] <= 0.5).mean()) if attack.any() else None,
-        binary_auc=float(roc_auc_score(attack, q)) if len(np.unique(attack)) == 2 else None,
-    )
-    groups = np.minimum((q * 10).astype(int), 9)
-    result['binary_ece_10'] = float(
-        sum(
-            np.abs(q[groups == i].mean() - attack[groups == i].mean()) * (groups == i).mean()
-            for i in range(10)
-            if (groups == i).any()
-        )
-    )
-    predicted = hierarchical_decisions(p, threshold, attack_subtype_scores)['predicted']
-    argmax = joint.argmax(1)
-    result.update(
-        rows=len(y),
-        far=float((predicted[~attack] > 0).mean()) if (~attack).any() else None,
-        fnr=float((predicted[attack] == 0).mean()) if attack.any() else None,
-        far_argmax=float((argmax[~attack] > 0).mean()) if (~attack).any() else None,
-        fnr_argmax=float((argmax[attack] == 0).mean()) if attack.any() else None,
-        false_positive_count=int(((~attack) & (predicted > 0)).sum()),
-        false_negative_count=int((attack & (predicted == 0)).sum()),
-        wrong_attack_subtype_count=int((attack & (predicted > 0) & (predicted != y)).sum()),
-    )
-    names = names or [str(i) for i in range(p.shape[1])]
-    report = classification_report(
-        y,
-        predicted,
-        labels=np.arange(p.shape[1]),
-        target_names=names,
-        output_dict=True,
-        zero_division=0,
-    )
-    result.update(
-        accuracy=float((predicted == y).mean()),
-        weighted_precision=float(report['weighted avg']['precision']),
-        macro_precision=float(report['macro avg']['precision']),
-        weighted_f1=float(report['weighted avg']['f1-score']),
-        macro_f1=float(report['macro avg']['f1-score']),
-        decision_rule='total_attack_probability_then_attack_subtype',
-    )
-    result['per_class'] = {name: report[name] for name in names}
-    result['confusion_matrix'] = confusion_matrix(y, predicted, labels=np.arange(p.shape[1])).tolist()
-    result['class_names'] = names
-    return result

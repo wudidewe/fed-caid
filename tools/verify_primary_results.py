@@ -1,4 +1,4 @@
-"""Recalculate the primary reviewer checks from a complete fresh-forest result directory."""
+"""Verify the primary metrics, paired intervals and data splits in a completed run."""
 
 import argparse
 import itertools
@@ -232,7 +232,7 @@ def main(argv=None):
     except (KeyError, ValueError, OSError, IndexError) as exc:
         errors.append(str(exc))
     result['passed'] = not errors
-    status = out / 'reviewer_verification.json'
+    status = out / 'verification.json'
     status.write_text(json.dumps(result, indent=2, allow_nan=False), encoding='utf-8')
     print(f'{len(tables)}/{len(CASES)} cases verified; {"PASS" if not errors else "FAIL"}: {status}')
     for error in errors:

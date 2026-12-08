@@ -42,7 +42,7 @@ dataset/
     CICFlowMeter_out.csv
 ```
 
-The program compares source byte counts and SHA256 hashes with `src/fedcaid_resources/preparation/<dataset>/recipe.json`. Do not edit CSV contents, headers, encodings or line endings. A source mismatch stops execution instead of silently changing the experiment. An updated provider release may differ from the validated release; compare its hash with the recipe before running. File matching is case insensitive, but the directory locations above are fixed.
+The raw directories can point to an existing data volume through a symbolic link or a Windows directory junction. Individual CSV files can also be linked. FedCAID reads each source under its documented name and verifies its byte count and SHA256 digest against `src/fedcaid_resources/preparation/<dataset>/recipe.json`. File matching is case insensitive. Editing CSV headers, encodings or line endings changes the digest. Caches and results are written separately under `data_cache/` and `outputs/`.
 
 NB15 `CICFlowMeter.csv` is accepted as an alternative filename only when its bytes match the recorded `CICFlowMeter_out.csv` source. Original UNSW-NB15 tables and separate `Data.csv`/`Label.csv` are not interchangeable with this source. IoV binary/hexadecimal files, Car-Hacking `normal_run_data/` and other accompanying files are not required by the experiment.
 
@@ -52,23 +52,8 @@ After installing the dependencies, open the repository root in PyCharm and run `
 python main.py
 ```
 
-The preparation code verifies the raw CSVs and uses the bundled row identities to reconstruct the original TRAIN, CAL and VAL roles. When needed, it creates `development.npz`, `preparation.json` and `selected_train_identities.npz` under `data_cache/<dataset>/`. The primary workflow derives its grouped roles and later day NB15 case from the verified sources and writes to `outputs/fresh_forest/`. To reproduce the historical compact adapter study, use `python main.py --full-review`, which writes to `outputs/fedcaid_review/`. See the [project README](../README.md) for the output tables.
+The primary workflow verifies the raw CSVs and reconstructs the grouped partitions and the later day NB15 case from the published recipes. Results are written to `outputs/fresh_forest/`. See the [project README](../README.md) for the output tables.
 
 Keep the 12 recipe and row identity files under `src/fedcaid_resources/preparation/` unchanged. Generated caches belong under `data_cache/`, and results under `outputs/`. Follow each provider's terms for dataset use and redistribution.
 
-## Optional CSE-CIC-IDS2018 capture
-
-From the [CSE-CIC-IDS2018 registry](https://registry.opendata.aws/cse-cic-ids2018/),
-download the [16 February 2018 feature CSV](https://cse-cic-ids2018.s3.amazonaws.com/Processed%20Traffic%20Data%20for%20ML%20Algorithms/Friday-16-02-2018_TrafficForML_CICFlowMeter.csv).
-Rename it to `02-16-2018.csv` and place it in
-`dataset/CSE-CIC-IDS2018/` without changing its contents. The expected SHA256 is:
-
-```text
-1a4919faa0c49c7af97230b0c2d076eba23ee6dd81103a3801d51ac316355d8b
-```
-
-The capture is optional for the primary benchmark. It contains the Hulk and
-SlowHTTPTest traffic from the same public acquisition day. The [project
-README](../README.md#optional-cse-cic-ids2018-replay) describes the automatic
-and focused replay modes. Fetch the original 2017 CSVs above as well to
-reconstruct the CAL threshold used by the focused replay.
+The compact adapter and CSE-CIC-IDS2018 experiments have separate inputs and entry points in the [historical dataset guide](https://github.com/wudidewe/fed-caid/blob/108f487d8676505f619b4913525b692104392366/dataset/README.md).

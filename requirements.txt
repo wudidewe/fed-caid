@@ -8,6 +8,3 @@ threadpoolctl==3.5.0
 scipy==1.15.3
 torch==2.5.1
 typing_extensions==4.12.2
-matplotlib==3.10.0
-# Process monitoring on Windows uses the prebuilt CPython ABI3 wheel.
-psutil==5.9.8

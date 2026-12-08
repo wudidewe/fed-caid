@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from src.revision_report import divide, write_csv
+from src.result_io import divide, write_csv
 
 
 SHARED = 'shared_forest'

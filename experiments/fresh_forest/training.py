@@ -7,20 +7,18 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from src.unified_pilot_calibration import fallback_policy
+from src.calibration import fallback_policy
 from src.utils import empirical_alarm_threshold
-from src.experiment_config import DATASET_PARAMETERS
-from src.exploratory_personalization import GLOBAL, _split_cal, _train
-from src.revision_baseline import _predict
-from src.revision_report import write_csv
-from src.revision_run import allocate_clients
-from src.revision_temporal import load_temporal_data
-from src.revision_v12 import _write
-from src.unified_forest_main_data import ForestMainData, _positions_hash, load_main_data
+from src.experiment_config import ALPHA, CLIENTS, DATASET_PARAMETERS, REFERENCE_PARAMETERS
+from src.personalization import GLOBAL, _split_cal, _train
+from src.fedavg import _predict
+from src.result_io import write_csv
+from src.client_allocation import allocate_clients
+from src.temporal_split import load_temporal_data
+from src.result_io import write_json
+from src.forest_data import ForestMainData, _positions_hash, load_main_data
 
 
-CLIENTS = 3
-ALPHA = 0.8
 PRIVATE = 'local_private_7'
 
 
@@ -94,27 +92,29 @@ def load_case_data(project, dataset, seed, protocol='grouped'):
                           {role: parts[role] for role in ('val', 'test')}, routes, audit)
 
 
-def fit_case(project, dataset, seed, device, case, protocol='grouped'):
+def fit_case(project, dataset, seed, device, case, protocol='grouped', *, data=None):
     """Learn all detector weights, preprocessors and calibration values in this run."""
     case = Path(case)
     case.mkdir(parents=True, exist_ok=True)
-    settings = dict(DATASET_PARAMETERS[dataset], clients=CLIENTS, alpha=ALPHA, dataset=dataset,
+    parameters = REFERENCE_PARAMETERS if data is not None else DATASET_PARAMETERS[dataset]
+    settings = dict(parameters, dataset=dataset,
                     device=device, seed=seed, detector_objective='prior_adjusted', tabm_binary_head='binary')
     args = Namespace(**settings)
     start = perf_counter()
-    _write(case / 'case.json', dict(dataset=dataset, seed=seed, split_protocol=protocol, settings=settings,
+    write_json(case / 'case.json', dict(dataset=dataset, seed=seed, split_protocol=protocol, settings=settings,
                                    initialization='new seeded models fitted on TRAIN for this case',
-                                   calibration='original scalar rule computed on this case CAL holdout'))
+                                   calibration='scalar alarm threshold fitted on this case CAL holdout'))
     print(f'Loading {dataset}, {protocol}, seed {seed} from dataset sources', flush=True)
-    data = load_case_data(project, dataset, seed, protocol)
-    _write(case / 'data_audit.json', data.audit)
+    if data is None:
+        data = load_case_data(project, dataset, seed, protocol)
+    write_json(case / 'data_audit.json', data.audit)
     print(f'{dataset} seed {seed}, training rows per client: {[len(y) for _, y in data.train]}', flush=True)
-    fitted, history, comm = _train(data.train, len(data.names), args, fit_common_local=False)
+    fitted, history, comm = _train(data.train, len(data.names), args)
     write_csv(case / 'training.csv', history)
     write_csv(case / 'communication.csv', comm)
     torch.save(fitted, case / 'networks.pt')
     locks = make_locks(fitted, data, args)
-    _write(case / 'calibration.json', locks)
-    _write(case / 'train_complete.json', dict(dataset=dataset, seed=seed, split_protocol=protocol,
+    write_json(case / 'calibration.json', locks)
+    write_json(case / 'train_complete.json', dict(dataset=dataset, seed=seed, split_protocol=protocol,
                                              elapsed_seconds=perf_counter() - start))
     return data, fitted, locks, args

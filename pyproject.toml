@@ -3,12 +3,12 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "iov-instruction"
+name = "fedcaid"
 version = "1.0.0"
 description = "Reproducible federated intrusion-detection benchmarks for in-vehicle CAN and network flows"
 license = {file = "LICENSE"}
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
 authors = [{name = "Lu Liu"}]
 dependencies = [
     "numpy==2.1.3",
@@ -19,8 +19,6 @@ dependencies = [
     "scipy==1.15.3",
     "torch==2.5.1",
     "typing_extensions==4.12.2",
-    "matplotlib==3.10.0",
-    "psutil==5.9.8",
 ]
 urls = {Repository = "https://github.com/wudidewe/fed-caid", Documentation = "https://github.com/wudidewe/fed-caid/blob/master/README.md"}
 keywords = ["intrusion detection", "vehicle CAN", "network flows", "federated learning", "reproducible benchmarking"]
@@ -36,4 +34,4 @@ packages = ["src", "src.vendor", "src.fedcaid_resources", "experiments", "experi
 
 [tool.setuptools.package-data]
 "src.vendor" = ["*.txt", "*.md"]
-"src.fedcaid_resources" = ["*.json", "preparation/*/*.json", "preparation/*/*.csv"]
+"src.fedcaid_resources" = ["preparation/*/*.json", "preparation/*/*.csv"]

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import tempfile
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 import pandas as pd
@@ -36,51 +35,11 @@ def recipe_path(dataset, dataset_root=None):
 
 
 def resolve_raw_directory(recipe, dataset_root):
-    """Resolve the documented local raw directory inside ./dataset/."""
+    """Return the dataset's documented directory, which may point to a data volume."""
     relative = RAW_DIRECTORIES[recipe['name']]
     if recipe.get('raw_directory', relative) != relative:
         raise ValueError('Raw directory differs from the fixed local dataset layout')
-    if (
-        not isinstance(relative, str)
-        or not relative
-        or '\\' in relative
-        or Path(relative).is_absolute()
-        or PureWindowsPath(relative).drive
-        or any(part in ('.', '..') for part in relative.split('/'))
-        or PurePosixPath(relative).is_absolute()
-    ):
-        raise ValueError('Raw directory must be a safe relative path inside dataset/')
-    root = Path(dataset_root).resolve()
-    directory = root.joinpath(*PurePosixPath(relative).parts)
-    if not directory.resolve().is_relative_to(root):
-        raise ValueError('Raw directory must stay inside dataset/ after resolving links')
-    return directory
-
-
-def _is_link(path):
-    if path.is_symlink():
-        return True
-    if not path.exists():
-        return False
-    attributes = getattr(path.lstat(), 'st_file_attributes', 0)
-    return bool(attributes & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0))
-
-
-def checked_source_path(root, path):
-    """Require a path inside root with no symbolic links or junctions."""
-    root, path = Path(root).resolve(), Path(path).absolute()
-    try:
-        relative = path.relative_to(root)
-    except ValueError as error:
-        raise ValueError('Raw source path escapes its dataset or staging directory') from error
-    current = root
-    for part in relative.parts:
-        current = current / part
-        if _is_link(current):
-            raise ValueError('Raw source paths must not contain symbolic links or junctions')
-    if not path.resolve().is_relative_to(root):
-        raise ValueError('Raw source path escapes its dataset or staging directory')
-    return path
+    return Path(dataset_root).absolute() / relative
 
 
 def _source_aliases(source):
@@ -109,29 +68,26 @@ def _source_aliases(source):
 
 def locate_raw_sources(recipe, dataset_root, *, verify=True):
     """Read CSVs only from this dataset's fixed local directory."""
-    root = Path(dataset_root).resolve()
-    default_directory = resolve_raw_directory(recipe, root)
+    default_directory = resolve_raw_directory(recipe, dataset_root)
     sources = recipe['source_files']
     aliases = [_source_aliases(source) for source in sources]
     wanted = set().union(*aliases)
     candidates = {name: [] for name in wanted}
-    checked_source_path(root, default_directory)
     if default_directory.is_dir():
         for path in sorted(default_directory.iterdir()):
             if path.name.casefold() in wanted:
-                path = checked_source_path(root, path)
                 candidates[path.name.casefold()].append(path)
     resolved = []
     for source, names in zip(sources, aliases):
         matches = sorted(
             {path for name in names for path in candidates[name]},
-            key=lambda path: (path.relative_to(root).as_posix().casefold(), str(path)),
+            key=lambda path: (path.name.casefold(), path.name),
         )
         if verify:
             for path in matches:
                 _verify_raw({**source, 'path': path})
         path = matches[0] if matches else default_directory / source['filename']
-        resolved.append({**source, 'path': checked_source_path(root, path)})
+        resolved.append({**source, 'path': path})
     return resolved
 
 
@@ -145,7 +101,7 @@ def _recipe(dataset, dataset_root, *, verify_raw=True):
     from .dataset_access import DATASET_PROFILES
 
     root = Path(dataset_root)
-    path = checked_source_path(PREPARATION_ROOT, recipe_path(dataset))
+    path = recipe_path(dataset)
     directory = path.parent
     spec = json.loads(path.read_text(encoding='utf-8'))
     profile = DATASET_PROFILES[dataset]
@@ -169,25 +125,13 @@ def _recipe(dataset, dataset_root, *, verify_raw=True):
             or PureWindowsPath(filename).drive
         ):
             raise ValueError('Recipe metadata must use a plain file name')
-        metadata = checked_source_path(PREPARATION_ROOT, directory / filename)
-        if not metadata.is_file() or metadata.is_symlink() or sha(metadata) != entry['sha256']:
+        metadata = directory / filename
+        if not metadata.is_file() or sha(metadata) != entry['sha256']:
             raise ValueError('Frozen source row metadata hash differs: ' + filename)
         spec[field + '_path'] = metadata
-    sources = []
-    for source in spec['source_files']:
-        filename = source['filename']
-        if (
-            Path(filename).name != filename
-            or filename in ('.', '..')
-            or '\\' in filename
-            or '/' in filename
-            or PureWindowsPath(filename).drive
-        ):
-            raise ValueError('Raw source must use a plain file name')
-        sources.append(dict(source))
+    sources = spec['source_files']
     if not sources or len({s['filename'] for s in sources}) != len(sources):
         raise ValueError('Preparation recipe needs distinct ordered source files')
-    spec['source_files'] = sources
     spec['source_files'] = locate_raw_sources(spec, root, verify=verify_raw)
     spec['recipe_sha256'] = sha(path)
     return spec
@@ -208,8 +152,8 @@ def check_raw_sources(dataset, dataset_root):
 
 def _verify_raw(source):
     path = source['path']
-    if not path.is_file() or path.is_symlink():
-        raise ValueError('Raw CSV version differs from the published SHA256: ' + source['filename'])
+    if not path.is_file():
+        raise FileNotFoundError('Raw CSV file is missing: ' + str(path))
     if path.stat().st_size != source['bytes']:
         raise ValueError('Raw CSV byte count differs from the frozen experiment: ' + source['filename'])
     if sha(path) != source['sha256']:
@@ -234,8 +178,9 @@ def _identity_codes(frame, source_files):
     return codes
 
 
-def _install_prepared(staged, output, root):
-    output = checked_source_path(root, output)
+def _install_prepared(staged, output):
+    if output.resolve() != output:
+        raise ValueError('Prepared cache destination must be a regular directory')
     if not output.exists():
         staged.rename(output)
         return
@@ -252,7 +197,7 @@ def _install_prepared(staged, output, root):
             installed.append((source, target))
     except BaseException:
         for source, target in reversed(installed):
-            if target.exists() and not _is_link(target) and os.path.samefile(source, target):
+            if target.is_file() and not target.is_symlink() and os.path.samefile(source, target):
                 target.unlink()
         raise
 
@@ -265,11 +210,10 @@ def prepare_dataset(dataset, dataset_root, *, cache_root=None, chunk_size=250000
     cache_root = cache_root.resolve()
     output = cache_root / dataset
     if output.exists():
-        checked_source_path(cache_root, output)
-        if not output.is_dir():
+        if output.resolve() != output or not output.is_dir():
             raise ValueError('Prepared dataset location must be a regular directory')
         if any((output / name).exists() or (output / name).is_symlink() for name in _PREPARED_FILES):
-            if not all((output / name).is_file() and not _is_link(output / name) for name in _PREPARED_FILES):
+            if not all((output / name).is_file() and not (output / name).is_symlink() for name in _PREPARED_FILES):
                 raise ValueError('Prepared dataset is incomplete; existing files preserved')
             from .dataset_access import read_local_dataset
 
@@ -404,6 +348,6 @@ def prepare_dataset(dataset, dataset_root, *, cache_root=None, chunk_size=250000
         from .data_io import load_data
 
         load_data(data)
-        _install_prepared(staged, output, cache_root)
+        _install_prepared(staged, output)
     print('PREPARED ' + dataset + ': frozen roles verified', flush=True)
     return output / 'development.npz'

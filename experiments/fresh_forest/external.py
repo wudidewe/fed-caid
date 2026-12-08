@@ -6,7 +6,7 @@ from time import perf_counter
 import catboost
 import numpy as np
 
-from src.revision_v12 import _write
+from src.result_io import write_json
 
 
 def _numeric(x):
@@ -37,7 +37,7 @@ def fit_predict_external(data, seed, device, case):
             model.fit(_numeric(x_train), y_train)
         fit_seconds = perf_counter() - train_start
         if model is None:
-            _write(out / f'client_{i}_constant.json', {'class': int(classes[0])})
+            write_json(out / f'client_{i}_constant.json', {'class': int(classes[0])})
         else:
             model.save_model(str(out / f'client_{i}.cbm'))
 
@@ -57,7 +57,7 @@ def fit_predict_external(data, seed, device, case):
         timings.append(dict(client=i, train_rows=len(y_train), observed_train_classes=classes.tolist(),
                             test_rows_scored_for_both_routes=len(rows), fit_seconds=fit_seconds,
                             score_seconds=perf_counter() - score_start))
-    _write(out / 'fit.json', dict(version=catboost.__version__, seed=seed, device=device,
+    write_json(out / 'fit.json', dict(version=catboost.__version__, seed=seed, device=device,
                                  hyperparameters=options, training_rows='own client TRAIN',
                                  prediction='native multiclass', exchanged_bytes=0, clients=timings))
     return predictions

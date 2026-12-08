@@ -8,8 +8,8 @@ from time import perf_counter
 import numpy as np
 from sklearn.ensemble import ExtraTreesClassifier
 
-from src.exploratory_personalization import GLOBAL, PERSONAL
-from src.revision_report import write_csv
+from src.personalization import GLOBAL, PERSONAL
+from src.result_io import write_csv
 from src.utils import hierarchical_decisions
 
 from .training import PRIVATE, _predict_state

@@ -20,7 +20,7 @@ def save(path, values):
     path.write_text(json.dumps(values, indent=2), encoding='utf-8')
 
 
-def run_case(run, dataset, seed, protocol, device):
+def run_case(run, dataset, seed, protocol, device, *, data=None):
     import numpy as np
     import torch
     from experiments.fresh_forest.training import fit_case
@@ -28,11 +28,11 @@ def run_case(run, dataset, seed, protocol, device):
     case = run / protocol / dataset / f'seed{seed}'
     started = perf_counter()
     torch.set_num_threads(4)
-    data, fitted, locks, args = fit_case(PROJECT, dataset, seed, device, case, protocol)
+    data, fitted, locks, args = fit_case(PROJECT, dataset, seed, device, case, protocol, data=data)
     from experiments.fresh_forest.external import fit_predict_external
     from experiments.fresh_forest.heads import fit_heads, predict_role, select_gammas
     from experiments.fresh_forest.report import record_predictions
-    from src.revision_data import unique_positions
+    from src.data_splits import unique_positions
 
     print('Fitting unweighted forests and selecting gamma on uniform VAL', flush=True)
     heads = fit_heads(data, fitted, args, case)
