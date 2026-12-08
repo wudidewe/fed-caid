@@ -18,7 +18,7 @@ class PersonalizationPilotTests(unittest.TestCase):
     def setUpClass(cls):
         temp = TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
-        cls.out = Path(temp.name)
+        cls.out = Path(temp.name).resolve()
         names = ['Benign', 'Worms', 'Backdoor', 'Analysis']
         rng = np.random.default_rng(43)
         parts = {}

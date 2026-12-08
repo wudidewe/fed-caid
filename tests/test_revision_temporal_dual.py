@@ -108,7 +108,7 @@ class TemporalDualProtocol(unittest.TestCase):
             result = temporal.run_temporal_dual(output, data_root=inputs, device='cpu')
             self.assertEqual(checks, ['fit', 'test'])
             self.assertEqual(result['cases'], 1)
-            load.assert_called_once_with(inputs, purge_exact=True)
+            load.assert_called_once_with(inputs.resolve(), purge_exact=True)
             recorded = read_csv(output / 'decision_changes.csv')
             self.assertEqual(len(recorded), 9)
             self.assertEqual({r['role'] for r in recorded}, {'val', 'test', 'test_unique_unseen'})
