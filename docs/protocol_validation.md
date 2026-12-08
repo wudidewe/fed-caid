@@ -58,14 +58,14 @@ For a physical LAN run, create `external/` locally and save the following JSON a
 
 Start the two collectors using the commands below with
 `--sessions 6` for the two head dimensions (1,035 and 690), then run
-`main.py` on the orchestrator with the benchmark data ready. Each dimension measures 30 rounds at 3, 5 and 10
+`python main.py --full-review` on the orchestrator with the benchmark data ready. Each dimension measures 30 rounds at 3, 5 and 10
 logical clients. `--lan-manifest` selects another declaration, while
 `--preflight-only` checks its format without connecting. Physical-host identity
 is operator-declared; the program verifies protocol responses but cannot
 independently attest the hardware. Client update generation remains on the
 orchestrator and the run measures synthetic-update transport.
-The fresh workflow runs LAN measurement before training. Start the collectors
-shortly before clicking the experiment entry.
+The historical review workflow runs LAN measurement before training. Start the collectors
+shortly before launching the orchestrator.
 
 Only expose the collectors on a trusted, controlled test network. The address
 must be explicitly supplied to listen remotely; the default bind is loopback.
@@ -76,7 +76,7 @@ python main.py --collector --bind COLLECTOR_A_LAN_IP --port 8761 --sessions 6 --
 python main.py --collector --bind COLLECTOR_B_LAN_IP --port 8762 --sessions 6 --timeout 60
 ```
 
-On the benchmark orchestrator, run the root `main.py` with the LAN manifest in place.
+On the benchmark orchestrator, run `python main.py --full-review` with the LAN manifest in place.
 
 `--sessions` must match the number of declared benchmark connections. The
 collector exits successfully after that many sessions with at least one

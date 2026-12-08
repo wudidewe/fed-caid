@@ -23,13 +23,18 @@ from src._iov_layout import project_root
 
 package = distribution('iov-instruction')
 prefix = Path(sys.prefix).resolve()
-assert package.read_text('top_level.txt').split() == ['src']
+assert set(package.read_text('top_level.txt').split()) == {'experiments', 'src'}
 names = {
     '.'.join(path.parts[:-1] if path.name == '__init__.py' else (*path.parts[:-1], path.stem))
     for path in package.files
-    if path.parts[0] == 'src' and path.suffix == '.py'
+    if path.parts[0] in {'src', 'experiments'} and path.suffix == '.py'
 }
-assert {'src', 'src.revision_next', 'src.revision_reserved_test', 'src.vendor.tabm', 'src.fedcaid_resources'} <= names
+assert {
+    'src', 'src.revision_next', 'src.revision_reserved_test', 'src.revision_temporal_dual',
+    'src.revision_review_evidence', 'src.revision_margin_replay', 'src.revision_table_b4',
+    'src.vendor.tabm', 'src.fedcaid_resources', 'experiments.fresh_forest.run',
+    'experiments.fresh_forest.heads', 'experiments.fresh_forest.training',
+} <= names
 modules = {name: Path(import_module(name).__file__).resolve() for name in names}
 if any(not path.is_relative_to(prefix) for path in modules.values()):
     raise RuntimeError('Wheel imports resolved outside the isolated installation')
@@ -43,6 +48,7 @@ compatibility = (
 )
 assert all(data.joinpath(name).is_file() for name in compatibility)
 assert data.joinpath('reserved_val_reference.json').is_file()
+assert data.joinpath('nb15_temporal_reference.json').is_file()
 expected = ('recipe.json', 'heldout_identities.csv', 'excluded_identities.csv')
 datasets = ('CIC-IoV-2024', 'Car-Hacking', 'CIC-IDS-2017', 'CIC-UNSW-NB15')
 checked = [f'{dataset}/{name}' for dataset in datasets for name in expected
@@ -122,6 +128,11 @@ def _verify(args, receipt):
         python = _installation(root, args)
         receipt["dependency_resolution_tested"] = args.resolve_dependencies
         receipt["imports_and_resources"] = json.loads(_run([python, "-I", "-c", INSTALL_CHECK], root).stdout)
+        _run([python, '-I', '-m', 'experiments.fresh_forest.run', '--help'], root)
+        receipt['primary_cli_help'] = True
+        primary_tests = Path(__file__).resolve().parents[1] / 'tests' / 'test_reviewer_primary.py'
+        _run([python, '-I', str(primary_tests), '-v'], root)
+        receipt['reviewer_primary_tests'] = True
         _run([python, "-I", "-c", SMOKE], root)
         receipt["smoke"] = json.loads((root / "smoke" / "complete.json").read_text(encoding="utf-8"))
 

@@ -1,6 +1,6 @@
 # Review evidence
 
-The current workflow writes the primary grouped validation results to
+The historical review workflow (`python main.py --full-review`) writes its grouped validation results to
 `report/benchmark_operating_points.csv` and the paired results to
 `report/benchmark_ablation_effects.csv`. The companion
 `report/benchmark_class_support.csv` records support by class. All three use
@@ -13,7 +13,7 @@ benchmark and its FedAvg control are separately identified by
 ## Earlier benchmark outputs
 
 The archived 110 case revision run included these outputs in `review_evidence/`.
-With the four datasets in place, [main.py](../main.py) trains a new run and writes
+With the four datasets in place, `python main.py --full-review` trains a new run and writes
 its report to `outputs/fedcaid_review/run_*/report/`.
 
 | File | Use in the revision |

@@ -1,6 +1,25 @@
 # Changelog
 
+## Shared forest benchmark (1.0.0)
+
+- Running `python main.py` now trains the four datasets from scratch with
+  seeds 42 to 46, then evaluates CIC-UNSW-NB15 on a later day with seed 42.
+  The 21 cases fit new detectors, alarm thresholds, forests and prior exponents.
+- Compare shared and local forests on the same binary alarms from a personalized
+  dual head TabM. Additional comparisons include a fully local model, full
+  weight FedAvg and local CatBoost.
+- Report the logical bytes for the pooled TRAIN feature sample used in shared
+  preprocessing, model updates, class counts and forest deliveries separately.
+  Report per-class support and paired seed differences for both receiver routings.
+- Add CPU tests covering the primary experiment and a result checker that
+  recomputes test metrics and paired intervals from the saved outputs.
+  Retire superseded pilot entry points and their dedicated tests.
+
 ## Reserved TEST and public validation
+
+The archive for this historical benchmark corresponds to source commit
+`72b88e2a2d90c2ebcfffc9535be3d63402357b86`.
+[Version DOI](https://doi.org/10.5281/zenodo.24857830)
 
 - Add a separate grouped TEST evaluation for the primary dual head detector,
   using the locked scalar CAL rule and a replay of the grouped VAL benchmark.

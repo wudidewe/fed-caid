@@ -50,8 +50,7 @@ For an absolute operating requirement, add `min_absolute_target_f1` or `min_abso
 
 Create `external/` locally and save the completed example above as
 `external/hulk_manifest.json`, or pass its path with `--hulk-manifest`.
-With the benchmark data in place, run
-[main.py](../main.py).
+With the benchmark data in place, run `python main.py --full-review`.
 The entry locates the five version-7 frozen bundles through the attribution receipt,
 validates the manifest, seals the declared plan and then runs confirmation.
 

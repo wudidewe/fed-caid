@@ -1,4 +1,4 @@
-"""Start the FedCAID experiment suite from a downloaded source checkout."""
+"""Run the four-dataset forest comparison or a named FedCAID study."""
 
 import argparse
 import json
@@ -31,7 +31,9 @@ def _parse_args(argv):
     """Read optional diagnostics and the LAN worker settings."""
     parser = argparse.ArgumentParser(
         description=__doc__, allow_abbrev=False,
-        epilog='Use "python main.py reserved-test --help" for the dual head reserved TEST evaluation.',
+        epilog=('With no arguments, fit the four-dataset forest benchmark and later-day NB15 evaluation. '
+                'Subcommands: fresh-forest, reserved-test, review-evidence, score-margins, temporal-dual, export-table-b4. '
+                'Use <subcommand> --help for options.'),
     )
     _add_modes(parser)
     parser.add_argument('--hulk-manifest', type=Path)
@@ -55,7 +57,7 @@ def _parse_args(argv):
 def _add_modes(parser):
     """Register mutually exclusive run modes on the one public entry."""
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--full-review', action='store_true', help='Run the full review benchmark')
+    mode.add_argument('--full-review', action='store_true', help='Reproduce the historical review benchmark')
     mode.add_argument('--hulk-2018', type=Path, metavar='RUN',
                       help='Run the 2018 study with a completed full review run and its frozen Hulk models')
     mode.add_argument('--iov-review', action='store_true', help='Run the fresh five-seed fixed-alarm IoV ablation')
@@ -145,7 +147,7 @@ def _demo():
     output = Path(mkdtemp(prefix='run_', dir=container)) / 'benchmark'
     print('FedCAID | synthetic_only=True | CPU example for installation verification', flush=True)
     result = _smoke_case(output, ['--dataset', 'CIC-IDS-2017', '--single-donor'])
-    print(f"FedCAID | 合成示例回执 | {output / 'complete.json'}", flush=True)
+    print(f"FedCAID | Synthetic demo receipt | {output / 'complete.json'}", flush=True)
     return result
 
 
@@ -268,14 +270,14 @@ def _refresh_report(source):
     root = Path(mkdtemp(prefix='refresh_', dir=destination))
     receipt = revision_fresh_report.regenerate_verified_report(source, root / 'report')
     print(f"FedCAID | Source run status | {receipt['status']}", flush=True)
-    print(f"FedCAID | 从回执刷新报告 | {root / 'report' / 'SUMMARY.md'}", flush=True)
+    print(f"FedCAID | Refreshed report | {root / 'report' / 'SUMMARY.md'}", flush=True)
     return 2 if receipt['failed_steps'] or receipt['required_pending_steps'] else 0
 
 
 def _run_local_evidence():
     """Build the current single-host evidence package from finalized sources."""
     receipt = revision_local_review.run_local_review(PROJECT)
-    print(f"FedCAID | 本地证据汇总 | {Path(receipt['output']) / 'SUMMARY.md'}", flush=True)
+    print(f"FedCAID | Local evidence summary | {Path(receipt['output']) / 'SUMMARY.md'}", flush=True)
     return 0
 
 
@@ -319,7 +321,7 @@ def _run_focused(args):
 
 
 def _run(args):
-    """Run an explicit mode or resolve the no-argument launch."""
+    """Run a historical review, a focused study or an installation check."""
     result = _run_utility(args)
     if result is not None:
         return result
@@ -330,8 +332,8 @@ def _run(args):
 
 def _missing_import(error):
     """Show setup guidance when dependencies are missing from the interpreter."""
-    print(f'FedCAID 导入失败：{error}', file=sys.stderr, flush=True)
-    print(f'请安装依赖："{sys.executable}" -m pip install -r "{PROJECT / "requirements.txt"}"', file=sys.stderr)
+    print(f'FedCAID import failed: {error}', file=sys.stderr, flush=True)
+    print(f'Install dependencies with: "{sys.executable}" -m pip install -r "{PROJECT / "requirements.txt"}"', file=sys.stderr)
     return 2
 
 
@@ -339,17 +341,35 @@ def main(argv=None):
     """Start the configured workflow and return a process exit code."""
     arguments = sys.argv[1:] if argv is None else list(argv)
     try:
+        if not arguments or arguments[0] == 'fresh-forest' or arguments[0].split('=', 1)[0] in ('--out', '--device'):
+            from experiments.fresh_forest import run
+            options = arguments[1:] if arguments[:1] == ['fresh-forest'] else arguments
+            if not options:
+                _require_data(_dataset_files(DATASETS)[1])
+            return run.main(options) or 0
         if arguments[:1] == ['reserved-test']:
             from src import revision_reserved_test
             return revision_reserved_test.main(arguments[1:])
+        if arguments[:1] == ['review-evidence']:
+            from src import revision_review_evidence
+            return revision_review_evidence.main(arguments[1:])
+        if arguments[:1] == ['score-margins']:
+            from src import revision_margin_replay
+            return revision_margin_replay.main(arguments[1:])
+        if arguments[:1] == ['temporal-dual']:
+            from src import revision_temporal_dual
+            return revision_temporal_dual.main(arguments[1:])
+        if arguments[:1] == ['export-table-b4']:
+            from src import revision_table_b4
+            return revision_table_b4.main(arguments[1:])
         return _run(_parse_args(arguments))
     except KeyboardInterrupt:
-        print('FedCAID | 已停止。运行目录内保留已写入的回执。', flush=True)
+        print('FedCAID | Interrupted. Completed receipts are in the run directory.', flush=True)
         return 130
     except ImportError as error:
         return _missing_import(error)
     except (KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
-        print(f'FedCAID 运行失败：{error}', file=sys.stderr, flush=True)
+        print(f'FedCAID execution failed: {error}', file=sys.stderr, flush=True)
         return 2
 
 

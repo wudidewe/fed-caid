@@ -1,6 +1,6 @@
 # Hulk V7 external preflight
 
-The one-click experiment trains the five Hulk development cases again in its
+The historical review experiment (`python main.py --full-review`) trains the five Hulk development cases again in its
 own run directory. External validation uses the frozen bundles from that same
 run. The `--preflight-only` mode checks the declaration before training.
 

@@ -1,7 +1,8 @@
 # Validation and reproduction
 
-The [FedCAID workflow](../README.md) links each saved result to its method
-and evaluation population. The original class offset has K−1 coordinates. The
+The [FedCAID workflow](../README.md) describes the primary forest benchmark and its held-out TEST results.
+The table below describes the historical review benchmark, run with `python main.py --full-review`.
+The original class offset has K−1 coordinates. The
 guarded shared linear subtype head has K(d+1) trainable parameters. FedAvg repair
 uses a separate full-weight donor. Use the corresponding communication rows for each.
 

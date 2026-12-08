@@ -17,6 +17,7 @@ from .revision_iov_diagnostics import STATUS_FILE as IOV_STATUS_FILE
 from .revision_nb15_review_tables import BINARY_TABLE, CLASS_TABLE, FRONTIER_TABLE, write_nb15_review_tables
 from .revision_report import write_csv
 from .revision_run import SEEDS
+from .revision_table_b4 import BRANCHES as ORIGINAL_TABM_BRANCHES
 from .revision_v12 import _completion_summary, _hash, _read, _write
 
 STAGE_LABELS = {
@@ -863,10 +864,9 @@ def _loopback_line(row):
 
 
 def _matrix_lines(rows, *, original=False):
-    """Show the operating and class-coverage limits of the compact baseline."""
+    """Show the local controls, compact adapter and FedAvg on their common architecture."""
     if not rows:
         return []
-    fedavg = {row['dataset']: row for row in rows if row['mode'] == 'fedavg_threshold'}
     return [
         ('### Original TabM reference and FedAvg operating points' if original
          else '### Four-dataset K−1 adapter operating points'),
@@ -875,31 +875,32 @@ def _matrix_lines(rows, *, original=False):
             'Grouped VAL with Dirichlet label skew, three clients and α=0.8. '
             'Macro-F1 averages observed true classes. Payload counts logical bytes per round.'
         ),
-        *(['Both the compact adapter and the full-weight FedAvg reference here use the original TabM. '
-           'This payload and performance comparison describes the original architecture.'] if original else []),
+        'Both local branches exchange zero model bytes. The compact adapter and the full weight FedAvg '
+        'control use the original single-output TabM architecture. The FedAvg comparison includes differences '
+        'in preprocessing and client weighting.',
         '',
         (
-            '| Dataset | Observed / defined | Zero VAL support | Supported classes with zero recall in any'
-            ' seed | Full macro-F1 | Full FAR max | Seeds above FAR cap | Bytes full / FedAvg |'
+            '| Dataset | Method | Observed / defined | Zero VAL support | Supported classes with zero recall in any'
+            ' seed | Macro F1 | Maximum FAR | Seeds above FAR cap | Logical bytes per round |'
         ),
-        '| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |',
-        *[_matrix_line(row, fedavg[row['dataset']]) for row in rows if row['mode'] == 'full'],
+        '| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: |',
+        *[_matrix_line(row) for row in rows if row['mode'] in ORIGINAL_TABM_BRANCHES],
         '',
     ]
 
 
-def _matrix_line(row, fedavg):
+def _matrix_line(row):
     """Format absolute performance without masking classes with no observations."""
-    bytes_key = 'round_payload_bytes_mean'
     cells = (
         row['dataset'],
+        ORIGINAL_TABM_BRANCHES[row['mode']],
         f"{row['observed_classes']}/{row['defined_classes']}",
         row['zero_support_classes'].replace(' | ', ', ') or 'None',
         row['zero_recall_classes_any_seed'].replace(' | ', ', ') or 'None',
         f"{float(row['macro_f1_mean']):.4f}",
         f"{row['far_max']:.3%}" if row['far_max'] is not None else 'Unavailable',
         f"{row['far_seeds_over_cap']}/{row['far_observed_seeds']}",
-        f'{row[bytes_key]:,.0f} / {fedavg[bytes_key]:,.0f}',
+        f"{row['round_payload_bytes_mean']:,.0f}",
     )
     return '| ' + ' | '.join(map(_cell, cells)) + ' |'
 

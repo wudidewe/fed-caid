@@ -46,13 +46,13 @@ The program compares source byte counts and SHA256 hashes with `src/fedcaid_reso
 
 NB15 `CICFlowMeter.csv` is accepted as an alternative filename only when its bytes match the recorded `CICFlowMeter_out.csv` source. Original UNSW-NB15 tables and separate `Data.csv`/`Label.csv` are not interchangeable with this source. IoV binary/hexadecimal files, Car-Hacking `normal_run_data/` and other accompanying files are not required by the experiment.
 
-After installing the dependencies, open the repository root in PyCharm and run `main.py` with no arguments. From a terminal at the same location, start the full review workflow with:
+After installing the dependencies, open the repository root in PyCharm and run `main.py` with no arguments. From a terminal in the repository root, use the following command to run the full forest benchmark.
 
 ```text
-python main.py --full-review
+python main.py
 ```
 
-The preparation code verifies the raw CSVs and uses the bundled row identities to reconstruct the original TRAIN, CAL and VAL roles. When needed, it creates `development.npz`, `preparation.json` and `selected_train_identities.npz` under `data_cache/<dataset>/`. The review workflow derives its grouped and retrospective evaluation roles from the verified sources and writes results under `outputs/fedcaid_review/`. The workflows and reports are described in the [project README](../README.md).
+The preparation code verifies the raw CSVs and uses the bundled row identities to reconstruct the original TRAIN, CAL and VAL roles. When needed, it creates `development.npz`, `preparation.json` and `selected_train_identities.npz` under `data_cache/<dataset>/`. The primary workflow derives its grouped roles and later day NB15 case from the verified sources and writes to `outputs/fresh_forest/`. To reproduce the historical compact adapter study, use `python main.py --full-review`, which writes to `outputs/fedcaid_review/`. See the [project README](../README.md) for the output tables.
 
 Keep the 12 recipe and row identity files under `src/fedcaid_resources/preparation/` unchanged. Generated caches belong under `data_cache/`, and results under `outputs/`. Follow each provider's terms for dataset use and redistribution.
 
@@ -72,27 +72,3 @@ SlowHTTPTest traffic from the same public acquisition day. The [project
 README](../README.md#optional-cse-cic-ids2018-replay) describes the automatic
 and focused replay modes. Fetch the original 2017 CSVs above as well to
 reconstruct the CAL threshold used by the focused replay.
-
-## Historical dataset bundle
-
-The earlier [dataset release](https://gitee.com/liuluz/fed-caid/releases/tag/datasets-v1.0.0) documented the following split archives. If you already obtained this bundle under the providers' terms, keep the parts for each dataset together in a `downloads/` directory at the repository root. Use the accompanying `README_DATASETS.md`, `SHA256SUMS.txt` and `dataset_manifest.json` to identify and verify the files. Keep the original filenames.
-
-| Dataset | Download files | Extract to |
-| --- | --- | --- |
-| Car-Hacking | `car-hacking.zip.001` and `.002` | `dataset/Car-Hacking Dataset/` |
-| CIC-IDS-2017 | `cic-ids-2017.zip.001` through `.003` | `dataset/` |
-| CIC-IoV-2024 | `cic-iov-2024.zip` | `dataset/` |
-| CIC-UNSW-NB15 | `cic-unsw-nb15.zip.001` through `.006` | `dataset/CIC-UNSW-NB15/` |
-
-Verify the downloaded files against `SHA256SUMS.txt`. On Windows, use `Get-FileHash -Algorithm SHA256 <file>`; on systems with `sha256sum`, run `sha256sum -c SHA256SUMS.txt` from the download directory. Stop if any hash differs.
-
-Use 7-Zip to open the first part of each split ZIP. With `7z` on PATH, run from the repository root:
-
-```text
-7z x downloads/car-hacking.zip.001 "-o./dataset/Car-Hacking Dataset"
-7z x downloads/cic-ids-2017.zip.001 -o./dataset
-7z x downloads/cic-iov-2024.zip -o./dataset
-7z x downloads/cic-unsw-nb15.zip.001 -o./dataset/CIC-UNSW-NB15
-```
-
-The IDS and IoV archives already include their outer directory. Car-Hacking and NB15 contain CSVs at the archive root. Extract them into the matching subdirectories above and verify the result against the preparation recipes.

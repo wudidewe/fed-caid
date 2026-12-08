@@ -43,18 +43,28 @@ class ReviewEntryTests(unittest.TestCase):
         self.demo.assert_not_called()
         self.full.assert_not_called()
 
-    def test_ready_datasets_select_fresh_full_review(self):
+    def test_ready_datasets_select_fresh_training_by_default(self):
         with TemporaryDirectory() as directory:
             project = Path(directory).resolve()
             with (
                 patch.object(entry, "PROJECT", project),
                 patch.object(entry, "_dataset_files", return_value=(4, ())),
+                patch('experiments.fresh_forest.run.main', return_value=0) as fresh,
             ):
                 self.assertEqual(entry.main([]), 0)
+                fresh.assert_called_once_with([])
+                self.full.assert_not_called()
                 self.assertEqual(entry.main(["--full-review"]), 0)
-        self.assertEqual(self.full.call_count, 2)
-        self.full.assert_called_with(project, hulk_manifest=None, lan_manifest=None)
+        self.full.assert_called_once_with(project, hulk_manifest=None, lan_manifest=None)
         self.demo.assert_not_called()
+
+    def test_named_and_default_training_forward_options_and_exit_code(self):
+        options = ['--out', 'fresh_run', '--device', 'cpu']
+        for prefix in ([], ['fresh-forest']):
+            with self.subTest(prefix=prefix), patch('experiments.fresh_forest.run.main', return_value=2) as fresh:
+                self.assertEqual(entry.main(prefix + options), 2)
+                fresh.assert_called_once_with(options)
+        self.full.assert_not_called()
 
     def test_ready_2018_capture_is_appended_to_the_full_review(self):
         from src.revision_hulk_2018 import DEFAULT_CAPTURE
@@ -68,7 +78,7 @@ class ReviewEntryTests(unittest.TestCase):
                 patch.object(entry, "PROJECT", project),
                 patch.object(entry, "_dataset_files", return_value=(4, ())),
             ):
-                self.assertEqual(entry.main([]), 0)
+                self.assertEqual(entry.main(['--full-review']), 0)
         self.full.assert_called_once_with(
             project, hulk_manifest=None, lan_manifest=None, hulk_2018_source=capture
         )

@@ -48,6 +48,14 @@ def _feature_keys(x):
     return canonical.view(np.dtype((np.void, canonical.shape[1] * canonical.itemsize))).ravel()
 
 
+def unique_positions(features, labels):
+    """Return one original row per exact input; omit groups with conflicting truth labels."""
+    _, first, groups = np.unique(_feature_keys(features), return_index=True, return_inverse=True)
+    consistent = np.ones(len(first), dtype=bool)
+    consistent[groups[labels != labels[first][groups]]] = False
+    return first[consistent], int((~consistent).sum())
+
+
 def _audit_exact_inputs(parts, names, chunk_size):
     evaluation_roles = ('cal', 'val', 'test')
     lengths = [len(parts[role][1]) for role in evaluation_roles]
