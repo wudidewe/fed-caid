@@ -19,7 +19,7 @@ class InferenceWorkflowTests(unittest.TestCase):
 
     def test_full_command_uses_the_new_training_output_for_figures_and_measurements(self):
         with TemporaryDirectory() as tmp:
-            run = Path(tmp, "full")
+            run = Path(tmp, "full").resolve()
             with patch("src.dataset_preparation.raw_source_paths", return_value=[]), \
                  patch("experiments.fresh_forest.run.main") as train, \
                  patch("experiments.fresh_forest.publication_figures.generate_publication_figures") as figures, \

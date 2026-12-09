@@ -18,7 +18,7 @@ Each archive preserves the source commit used for the corresponding experiment.
 
 ## Reproduce the paper and supplement
 
-Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
+Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209.1), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.1) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
 
 ```sh
 python -m pip install -r requirements.txt
