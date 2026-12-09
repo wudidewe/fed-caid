@@ -1,0 +1,84 @@
+{
+  "dataset": "Car-Hacking",
+  "model_seed": 42,
+  "rows_per_receiver": 256,
+  "warm_rows_per_receiver": 32,
+  "ordered_features": [
+    "ID",
+    "DLC",
+    "DATA_0",
+    "DATA_1",
+    "DATA_2",
+    "DATA_3",
+    "DATA_4",
+    "DATA_5",
+    "DATA_6",
+    "DATA_7"
+  ],
+  "ordered_classes": [
+    "BENIGN",
+    "DoS",
+    "Fuzzy",
+    "Gear spoofing",
+    "RPM spoofing"
+  ],
+  "test_rows": 1048561,
+  "test_source_identity_sha256": "b1cd9f927aa084c6e69a2f144f4f915c05cbf71471323e1ef9fe77e15c15e7cc",
+  "seed_sequence": "(42, 8675309, dataset_index, receiver); default_rng choice without replacement",
+  "dataset_order": [
+    "CIC-IoV-2024",
+    "CIC-IDS-2017",
+    "CIC-UNSW-NB15",
+    "Car-Hacking"
+  ],
+  "receivers": [
+    {
+      "receiver": 0,
+      "route_rows": 349521,
+      "route_positions_sha256": "dae472d48ee275a6e3361557968e03aa0d26d0df1db38ceeac516537c1a8dcca",
+      "measured_indices_sha256": "f1279657d2955a8050be859b63c3815f868e690c24ab0fdc4aab2f3c5978785f",
+      "measured_features_sha256": "2e59a18b6cbab1dfb0f218684a8df1121a339a8a9c68a635853085059f15d190",
+      "warm_indices_sha256": "c4b8c8218d200ea799d1fb2c62ccd1c11f2d6c5ef51482608b97e3fa0c6d912f",
+      "warm_features_sha256": "a897aa854e10ba60e09ffd1a4af92893de567a42ef2c20b8e9dbd862e383bb08",
+      "measured_true_class_counts": [
+        239,
+        0,
+        17,
+        0,
+        0
+      ]
+    },
+    {
+      "receiver": 1,
+      "route_rows": 349520,
+      "route_positions_sha256": "0bdfc811a4f94c60aa290c62c95149db3f6e8ed788d9c4968d7e96fe32a3b424",
+      "measured_indices_sha256": "5b6b82c0df9d7dcfaabf1bc514a5e461afceabe41e4cfc0f991c7cb500d9588e",
+      "measured_features_sha256": "787ecde90becd0c9ed21881183a26ba28efa9428971471a2cbb88fa40644718a",
+      "warm_indices_sha256": "bc5770d7fbe5866dbd7b442622d26598c582a2ede12d72519e9ea665f22f435b",
+      "warm_features_sha256": "e443eb86645465641ea020459d35fec620acb656016deb284b503ebc180104aa",
+      "measured_true_class_counts": [
+        247,
+        0,
+        9,
+        0,
+        0
+      ]
+    },
+    {
+      "receiver": 2,
+      "route_rows": 349520,
+      "route_positions_sha256": "4bd6793c9961332dac24cde4fae59b530fdc79bd6e8c046cc7c48b8142a86119",
+      "measured_indices_sha256": "023fb817c522741acc909055b70803385a7d5bef1f0abdbb05d9fb37a2a2e330",
+      "measured_features_sha256": "6b279ac9e57c4fbf6cb98cb0e40eb2fbee98e58fde4dd2d4c555dd0783cbe8c2",
+      "warm_indices_sha256": "e855eefad2031daa67af9e54c1666ed3d26d217de54de93a6264378a7fe724fd",
+      "warm_features_sha256": "573cc189757e3c30ba18f071d5a72d9b673e3e4f542b9fdc6f1107338d3513b6",
+      "measured_true_class_counts": [
+        245,
+        0,
+        11,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -57,6 +57,8 @@ def verify(args, directory, receipt):
     run(python, ["-m", "experiments.fresh_forest.run", "--help"], directory)
     run(python, [str(TOOLS.parent / "tests" / "test_primary_workflow.py"), "-v"], directory)
     run(python, ["-m", "experiments.fresh_forest.demo", "--out", "demo"], directory)
+    run(python, ["-m", "experiments.inference.verify_measurements"], directory)
+    receipt["published_inference_measurements"] = True
     receipt["primary_cli_help"] = receipt["primary_workflow_tests"] = receipt["demo"] = True
 
 

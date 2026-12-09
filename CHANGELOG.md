@@ -1,5 +1,11 @@
 # Changelog
 
+## Paper reproduction tools (1.0.0)
+
+The source release includes CPU inference sampling and timing, published call
+records and the scripts for Figures 2 through 5. A single command runs the
+four dataset benchmark, builds the figures and measures inference on the host.
+
 ## Shared forest benchmark (1.0.0)
 
 The default experiment trains a personalized dual head TabM and local attack

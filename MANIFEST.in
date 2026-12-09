@@ -2,6 +2,7 @@ include README.md LICENSE requirements.txt pyproject.toml CITATION.cff CHANGELOG
 include main.py
 include experiments/__init__.py
 recursive-include experiments/fresh_forest *.py
+recursive-include experiments/inference *.py *.json *.csv *.md
 recursive-include tools *.py
 include dataset/README.md
 recursive-include docs *.md

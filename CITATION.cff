@@ -1,13 +1,12 @@
 cff-version: 1.2.0
-message: "This record identifies the FedCAID shared forest benchmark. The README lists the source commit and archive for each benchmark."
+message: "The DOI identifies the FedCAID software series. The README lists the archived versions for individual experiments."
 title: "FedCAID"
 type: software
 authors:
   - family-names: Liu
     given-names: Lu
 version: "1.0.0"
-doi: "10.5281/zenodo.24972575"
-commit: "00f444620ae3d95648969db25a324782735258fe"
+doi: "10.5281/zenodo.24857752"
 repository-code: "https://github.com/wudidewe/fed-caid"
 license: Apache-2.0
 abstract: >-

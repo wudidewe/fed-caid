@@ -24,6 +24,8 @@ jobs:
       - name: Check the primary experiment entry point
         run: python main.py fresh-forest --help
       - run: python main.py --demo
+      - name: Recalculate published inference measurements and draw Figure 5
+        run: python main.py --verify-inference --out outputs/published_figure
       - run: python -m pip install "setuptools>=68" wheel
       - run: python -m pip wheel --no-deps --no-build-isolation . --wheel-dir wheelhouse
       - run: python tools/check_installed_wheel.py --wheel-dir wheelhouse --resolve-dependencies --cpu-torch

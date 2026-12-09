@@ -1,0 +1,31 @@
+{
+  "start_utc": "2026-12-08T15:43:05.019821+00:00",
+  "cpu": "AMD Ryzen 7 7435H",
+  "system": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.13",
+  "software": {
+    "numpy": "2.1.3",
+    "torch": "2.5.1+cu121",
+    "scikit-learn": "1.6.1",
+    "threadpoolctl": "3.5.0"
+  },
+  "torch_threads": 1,
+  "interop_threads": 1,
+  "forest_jobs": 1,
+  "backend": "CPU",
+  "batch_size": 256,
+  "paired_passes": 6,
+  "clock": "perf_counter_ns",
+  "seed": 42,
+  "timing": "Resident model, decoded feature matrix in RAM to binary alarm and final subtype",
+  "exclusions": [
+    "model and input loading",
+    "packet capture or CSV parsing",
+    "receiver assignment",
+    "forming a batch or waiting for arrivals",
+    "network transport",
+    "reference validation",
+    "CSV reporting"
+  ],
+  "finish_utc": "2026-12-08T15:44:29.437245+00:00"
+}

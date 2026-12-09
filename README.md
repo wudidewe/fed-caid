@@ -16,6 +16,27 @@ Each archive preserves the source commit used for the corresponding experiment.
 | Original development benchmark | [29fc027](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d) | [10.5281/zenodo.24857754](https://doi.org/10.5281/zenodo.24857754) |
 | Reserved TEST and public validation | [72b88e2](https://github.com/wudidewe/fed-caid/tree/72b88e2a2d90c2ebcfffc9535be3d63402357b86) | [10.5281/zenodo.24857830](https://doi.org/10.5281/zenodo.24857830) |
 
+## Reproduce the paper and supplement
+
+Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
+
+```sh
+python -m pip install -r requirements.txt
+python main.py --all-experiments --out outputs/paper
+```
+
+Use a new output directory. This command fits the 20 grouped cases and the later day case, evaluates their controls, draws Figures 2 through 4, and measures single record and batch inference for Figure 5 and Table S14. It uses each dataset's grouped seed 42 models for inference on one CPU thread.
+
+| Paper or supplement item | Where to find the output under `outputs/paper/` |
+| --- | --- |
+| Detection, class support, paired differences and receiver error rates | `report/`, with split audits and confusion counts in the case directories |
+| Figures 2, 3 and 4, communication and runtime (S6), CAN confusion counts (S11 and S12), and reference contrasts (S13) | `figures/`, including plotting values and CSV tables |
+| Figure 5 and Table S14 | `figures/` for the figure, `inference/results/` for individual calls, prediction agreement, environment and summary |
+
+To time an existing complete run on another host, keep its fitted models and the provider files and run `python main.py --inference-from outputs/paper --out outputs/timing`. To check the **published** CPU measurements without training or downloading data, run `python main.py --verify-inference --out outputs/published_figure`. This recalculates the summary from the distributed timing records and redraws Figure 5. New measurements report the elapsed time on the machine used.
+
+Figure 1 describes the software workflow. The [earlier studies](#earlier-studies) have separate source snapshots for the historical comparisons cited in the text and supplement.
+
 ## Run the primary experiment
 
 1. Open the project root in PyCharm and select a Python 3.11 interpreter. Install [requirements.txt](requirements.txt) in that interpreter.
@@ -83,7 +104,14 @@ GitHub Actions runs the tests on Ubuntu and Windows and installs the wheel into 
 
 ## Earlier studies
 
-The [December source snapshot and instructions](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366) preserve the earlier command line interface, automated tests and supplementary studies. Use that checkout for the compact adapter comparisons, subtype transfer, score margins and two collector protocol measurements. The version archives above identify the experiments they cover.
+The supplementary notes to Tables S3 and S10 describe the compact adapter, shared linear head and earlier scale measurements. To run the archived workflows from this release, install their additional dependency and point the launcher at your provider data:
+
+```sh
+python -m pip install psutil==5.9.8
+python tools/reproduce_archived.py all --data-dir dataset
+```
+
+Use `development`, `reserved-test` or `score-margins` in place of `all` to select one workflow. The development and reserved TEST runners use the pinned source versions in the archive table. The score margin diagnostic uses the source subset bundled from [commit 108f487](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366). The [current dataset guide](dataset/README.md) lists the provider sources for all three workflows.
 
 ## License
 

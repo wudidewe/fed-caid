@@ -4,6 +4,7 @@
 /downloads/
 /external/
 *.zip
+!/tools/archives/score_margins_108f487.zip
 *.7z
 *.rar
 *.tar

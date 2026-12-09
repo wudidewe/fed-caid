@@ -19,6 +19,8 @@ dependencies = [
     "scipy==1.15.3",
     "torch==2.5.1",
     "typing_extensions==4.12.2",
+    "matplotlib==3.10.0",
+    "Pillow==11.1.0",
 ]
 urls = {Repository = "https://github.com/wudidewe/fed-caid", Documentation = "https://github.com/wudidewe/fed-caid/blob/master/README.md"}
 keywords = ["intrusion detection", "vehicle CAN", "network flows", "federated learning", "reproducible benchmarking"]
@@ -30,8 +32,10 @@ classifiers = [
 ]
 
 [tool.setuptools]
-packages = ["src", "src.vendor", "src.fedcaid_resources", "experiments", "experiments.fresh_forest"]
+packages = ["src", "src.vendor", "src.fedcaid_resources", "experiments", "experiments.fresh_forest", "experiments.inference"]
 
 [tool.setuptools.package-data]
 "src.vendor" = ["*.txt", "*.md"]
 "src.fedcaid_resources" = ["preparation/*/*.json", "preparation/*/*.csv"]
+
+"experiments.inference" = ["results/*.csv", "results/*.json", "manifests/*.json", "README.md"]
