@@ -8,10 +8,11 @@ alarms from a personalized dual head TabM. The earlier compact adapter studies a
 
 ## Cite the software
 
-The following version archives identify the historical experiments they reproduce.
+Each archive preserves the source commit used for the corresponding experiment.
 
 | Evaluation | Source commit | Version DOI |
 | --- | --- | --- |
+| Shared forest benchmark | [00f4446](https://github.com/wudidewe/fed-caid/tree/00f444620ae3d95648969db25a324782735258fe) | [10.5281/zenodo.24972575](https://doi.org/10.5281/zenodo.24972575) |
 | Original development benchmark | [29fc027](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d) | [10.5281/zenodo.24857754](https://doi.org/10.5281/zenodo.24857754) |
 | Reserved TEST and public validation | [72b88e2](https://github.com/wudidewe/fed-caid/tree/72b88e2a2d90c2ebcfffc9535be3d63402357b86) | [10.5281/zenodo.24857830](https://doi.org/10.5281/zenodo.24857830) |
 
