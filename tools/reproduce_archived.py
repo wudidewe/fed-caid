@@ -28,6 +28,10 @@ COMMITS = {
     'reserved-test': '72b88e2a2d90c2ebcfffc9535be3d63402357b86',
     'score-margins': '108f487d8676505f619b4913525b692104392366',
 }
+MIRROR_TAGS = {
+    'development': ('v1.0.0', '742fa002fb2794ef3589bbd9e83913c03332e1b7'),
+    'reserved-test': ('review-20261205', '5ceba43e97ff0787d8506373a0eeae447cd38e87'),
+}
 
 
 def provider_files(data_dir):
@@ -76,7 +80,22 @@ def checkout(task, directory, repository, archive_dir):
         return unpack(archive, directory, digest)
     subprocess.run(['git', 'init', '--quiet', str(directory)], check=True)
     git = ['git', '-C', str(directory)]
-    subprocess.run([*git, 'fetch', '--quiet', '--no-tags', '--depth', '1', repository or REPOSITORY, COMMITS[task]], check=True)
+    fetch = [*git, 'fetch', '--quiet', '--no-tags', '--depth', '1', repository or REPOSITORY]
+    gitee = repository in ('https://gitee.com/liuluz/fed-caid.git', 'https://gitee.com/liuluz/fed-caid')
+    mirror_tag = MIRROR_TAGS.get(task) if repository else None
+    if not (gitee and mirror_tag):
+        original = subprocess.run([*fetch, COMMITS[task]], capture_output=True, text=True)
+        if original.returncode and not mirror_tag:
+            raise ValueError(f'Unable to fetch {COMMITS[task]}: {original.stderr.strip()}')
+        if original.returncode == 0:
+            mirror_tag = None
+    if mirror_tag:
+        tag, tree = mirror_tag
+        subprocess.run([*fetch, f'refs/tags/{tag}'], check=True)
+        actual = subprocess.check_output([*git, 'rev-parse', 'FETCH_HEAD^{tree}'], text=True).strip()
+        if actual != tree:
+            raise ValueError(f'The source tree at {tag} does not match the archived benchmark.')
+        print(f'Using source mirror tag {tag} for {task}.', flush=True)
     subprocess.run([*git, '-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', 'FETCH_HEAD'], check=True)
     return directory
 
@@ -109,7 +128,7 @@ def main():
     parser.add_argument('--out', type=Path, default=ROOT / 'outputs/archived',
                         help='Parent directory for new, separate source and output directories')
     sources = parser.add_mutually_exclusive_group()
-    sources.add_argument('--repository', help='Use a Git URL or local repository instead of downloading from Zenodo')
+    sources.add_argument('--repository', help='Use a Git source URL or a local repository with the archived revisions or mirror tags')
     sources.add_argument('--archive-dir', type=Path, help='Directory containing both original Zenodo ZIP downloads')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='List commits and check input filenames and sizes')

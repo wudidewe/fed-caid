@@ -18,7 +18,7 @@ Each archive preserves the source commit used for the corresponding experiment.
 
 ## Reproduce the paper and supplement
 
-Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209.1), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.1) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
+Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209.2), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.2) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -112,6 +112,10 @@ python tools/reproduce_archived.py all --data-dir dataset
 ```
 
 Use `development`, `reserved-test` or `score-margins` in place of `all` to select one workflow. The development and reserved TEST runners use the pinned source versions in the archive table. The score margin diagnostic uses the source subset bundled from [commit 108f487](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366). The [current dataset guide](dataset/README.md) lists the provider sources for all three workflows.
+
+The historical launcher uses the Zenodo archives by default. To fetch the same
+historical sources from the public Gitee mirror instead, append
+`--repository https://gitee.com/liuluz/fed-caid.git`.
 
 ## License
 
