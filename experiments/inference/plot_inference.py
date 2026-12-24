@@ -1,16 +1,11 @@
-"""Draw the paired inference plots from the measurement summary CSV."""
-
-import argparse
-import csv
-from io import BytesIO
-from pathlib import Path
+"""Draw the paired inference plots after verifying this run's timed calls."""
 
 import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullLocator
-from PIL import Image
+from experiments.figure_export import save_figure
 
 
 INK = "#223744"
@@ -39,9 +34,9 @@ PANELS = (
 )
 
 
+@plt.rc_context()
 def draw(summary, destination):
-    with summary.open(newline="", encoding="utf-8-sig") as stream:
-        records = {row["dataset"]: row for row in csv.DictReader(stream)}
+    records = {row["dataset"]: row for row in summary}
     destination.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({
         "font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif", "DejaVu Serif"], "font.size": 9.2, "text.color": INK,
@@ -88,27 +83,11 @@ def draw(summary, destination):
                 ax.annotate(format(x, spec["fmt"]), (x, y),
                             xytext=(-5 if to_left else 5, 0),
                             textcoords="offset points", ha="right" if to_left else "left",
-                            va="center", color=INK, fontsize=9.0)
+                            va="center", color=INK, fontsize=9.0,
+                            bbox=dict(facecolor="white", edgecolor="none", pad=.45))
         ax.legend(handles=handles, bbox_to_anchor=(.50, 1.04), loc="lower center",
                   ncol=2, frameon=False, fontsize=8.75, columnspacing=1.0,
                   borderaxespad=0, borderpad=0, handletextpad=.32, handlelength=.8)
         fig.text(left + width / 2, .039, spec["title"], fontsize=10.1, fontweight="bold",
                  ha="center", va="center")
-    stem = destination / "Figure_5_inference"
-    fig.savefig(stem.with_suffix(".pdf"), facecolor="white", metadata={
-        "Title": "Single request latency and inference throughput", "Creator": "Matplotlib",
-    })
-    buffer = BytesIO()
-    fig.savefig(buffer, format="png", dpi=1000, facecolor="white")
-    buffer.seek(0)
-    with Image.open(buffer) as rgba:
-        rgba.convert("RGB").save(stem.with_suffix(".png"), dpi=(1000, 1000))
-    plt.close(fig)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", type=Path, help="results/summary.csv")
-    parser.add_argument("destination", type=Path)
-    args = parser.parse_args()
-    draw(args.summary, args.destination)
+    save_figure(fig, destination, "Figure_5_inference")

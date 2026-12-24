@@ -1,7 +1,5 @@
 """Plot the grouped benchmark, subtype results and measured training times."""
 
-import argparse
-from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -13,7 +11,7 @@ from matplotlib.font_manager import get_font_names
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullLocator
 import pandas as pd
-from PIL import Image
+from experiments.figure_export import save_figure
 
 
 DATASETS = ('CIC-IoV-2024', 'Car-Hacking', 'CIC-IDS-2017', 'CIC-UNSW-NB15')
@@ -30,15 +28,23 @@ STYLE = {
 }
 
 
-def _save(fig, destination, name):
-    fig.savefig(destination / (name + '.pdf'), facecolor='white',
-                metadata={'Creator': 'Matplotlib', 'Title': name.replace('_', ' ')})
-    with BytesIO() as buffer:
-        fig.savefig(buffer, format='png', dpi=1200, facecolor='white')
-        buffer.seek(0)
-        with Image.open(buffer) as image:
-            image.convert('RGB').save(destination / (name + '.png'), dpi=(1200, 1200))
-    plt.close(fig)
+def draw_demo(report, output):
+    """Show synthetic results separately so they cannot be mistaken for a paper figure."""
+    scores = pd.read_csv(report / 'metrics_by_seed.csv')
+    demo = scores.query("protocol == 'synthetic' and role == 'test' and route == 'uniform' and view == 'all'")
+    values = demo.set_index('mode').loc[list(METHODS), 'macro_f1'].mul(100)
+    output.mkdir(parents=True, exist_ok=True)
+    values.to_csv(output / 'demo_macro_f1.csv', header=['macro_f1_pct'])
+    with plt.rc_context(STYLE):
+        fig, ax = plt.subplots(figsize=(6.45, 2.2), layout='constrained')
+        ax.barh(METHOD_LABELS, values, color=COLORS, height=.56)
+        for index, value in enumerate(values):
+            ax.text(value + 1.5, index, f'{value:.2f}', va='center')
+        ax.invert_yaxis()
+        ax.set(xlim=(0, 115), xticks=[0, 25, 50, 75, 100], xlabel='Macro F1 (%)',
+               title='Synthetic CPU example · Uniform test routing')
+        ax.spines[['top', 'right']].set_visible(False)
+        save_figure(fig, output, 'demo_macro_f1')
 
 
 def _grouped_test(rows):
@@ -46,16 +52,20 @@ def _grouped_test(rows):
                 & (rows.route == 'uniform') & (rows.view == 'all')]
 
 
-def _benchmark(rows, output):
+def _benchmark_table(rows, output):
     subset = rows[rows['mode'].isin(METHODS)]
     summary = subset.groupby(['dataset', 'mode']).agg(
         seeds=('seed', 'nunique'), mean=('macro_f1', 'mean'), sd=('macro_f1', 'std'),
         observed_classes=('observed_classes', 'first'), defined_classes=('defined_classes', 'first'))
     summary[['mean_pct', 'seed_sd_pp']] = 100 * summary[['mean', 'sd']]
-    summary.drop(columns=['mean', 'sd']).to_csv(output / 'benchmark_macro_f1.csv')
+    summary = summary.drop(columns=['mean', 'sd'])
+    summary.to_csv(output / 'benchmark_macro_f1.csv')
+    return summary
 
+
+def _benchmark(summary, output):
     fig, axes = plt.subplots(1, 2, figsize=(6.45, 2.68))
-    fig.subplots_adjust(left=.028, right=.928, top=.745, bottom=.185, wspace=.37)
+    fig.subplots_adjust(left=.028, right=.915, top=.745, bottom=.185, wspace=.37)
     handles = [Line2D([], [], color=color, ls='', marker=mark, ms=5.1, label=label)
                for color, mark, label in zip(COLORS, MARKERS, METHOD_LABELS)]
     fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(.5, 1.005), ncol=3,
@@ -80,16 +90,20 @@ def _benchmark(rows, output):
                             linewidth=1, capsize=2.55, capthick=1, markersize=4.4, clip_on=False)
                 ax.text(1.025, y, f'{row.mean_pct:.2f}', transform=ax.get_yaxis_transform(),
                         va='center', ha='left', fontsize=8.7, color=color, clip_on=False)
-    _save(fig, output, 'Figure_2_benchmark')
+    save_figure(fig, output, 'Figure_2_benchmark')
 
 
-def _subtypes(report, output):
+def _subtype_table(report, output):
     classes = pd.read_csv(report / 'forest_class_outcomes.csv')
     rows = classes[(classes.dataset == 'CIC-UNSW-NB15') & (classes.protocol == 'grouped')
                    & (classes.route == 'uniform') & (classes.view == 'all')
                    & (classes['mode'] == 'shared_forest') & (classes.class_id != 0)]
     rows = rows.sort_values('support_min', ascending=False)
     rows.to_csv(output / 'nb15_attack_subtypes.csv', index=False)
+    return rows
+
+
+def _subtypes(rows, output):
     count = len(rows)
     fig = plt.figure(figsize=(6.45, 3))
     ax = fig.add_axes([.37, .165, .393, .71])
@@ -101,7 +115,7 @@ def _subtypes(report, output):
     for x, head, align in [(.020, 'Attack subtype', 'left'), (.318, 'Support', 'right'),
                            (.855, 'Precision', 'right'), (.985, 'Recall', 'right')]:
         fig.text(x, .952, head, ha=align, va='center', fontsize=9.5, fontweight='bold')
-    for x, mark, color in zip((.754, .918), MARKERS, COLORS):
+    for x, mark, color in zip((.731, .899), MARKERS, COLORS):
         fig.add_artist(Line2D([x], [.952], transform=fig.transFigure, marker=mark,
                               markersize=4.8, ls='none', color=color))
     for n, row in enumerate(rows.itertuples()):
@@ -113,7 +127,7 @@ def _subtypes(report, output):
                                                 MARKERS, COLORS, (.105, -.105), (.855, .985)):
             ax.plot(score, y + offset, marker=mark, color=color, ms=4.8, ls='none')
             fig.text(x, yy, f'{score:.2f}', ha='right', va='center', fontsize=9.2, color=color)
-    _save(fig, output, 'Figure_3_subtypes')
+    save_figure(fig, output, 'Figure_3_subtypes')
 
 
 def _training_and_costs(run, output):
@@ -167,10 +181,10 @@ def _training_plot(summary, output):
     ax.grid(axis='x', color='#d7dee2', lw=.45, zorder=0)
     fig.text(.009, .885, 'Dataset', fontsize=9.4, fontweight='bold', va='center')
     fig.text(left+width*.5, .885, 'Time by stage', ha='center', va='center', fontsize=9.4, fontweight='bold')
-    centers = (.692, .820, .945)
+    centers = (.687, .812, .931)
     for x, label, color, mark in zip(centers, ('FedAvg\nupdates', 'Local fine\ntuning', 'Forest fit\nand save'),
                                       COLORS, MARKERS):
-        fig.add_artist(Line2D([x-.047], [.890], transform=fig.transFigure, marker=mark,
+        fig.add_artist(Line2D([x-.052], [.890], transform=fig.transFigure, marker=mark,
                               markersize=4.2, linestyle='none', color=color))
         fig.text(x+.010, .890, label, fontsize=8.9, va='center', ha='center', linespacing=.97, fontweight='bold')
     for i, dataset in enumerate(DATASETS):
@@ -182,7 +196,7 @@ def _training_plot(summary, output):
             ax.errorbar(row.mean_seconds, y+offset, xerr=row.sample_sd_seconds, fmt=mark, color=color,
                         ecolor=color, markersize=4.6, capsize=2, linewidth=1, capthick=.9, zorder=3)
             fig.text(x+.032, yy, f'{row.mean_seconds:.2f}', fontsize=9.5, ha='right', va='center', color=color)
-    _save(fig, output, 'Figure_4_training_cost')
+    save_figure(fig, output, 'Figure_4_training_cost')
 
 
 def _can_confusion_matrices(run, cases, output):
@@ -214,19 +228,13 @@ def generate_publication_figures(run: Path, output: Path):
                        & intervals.reference.isin(['local_catboost', 'fedavg_5'])
                        & intervals.metric.isin(['macro_f1', 'far', 'fnr'])]
     paired.to_csv(output / 'table_s13_paired_references.csv', index=False)
+    benchmark = _benchmark_table(main, output)
+    subtypes = _subtype_table(report, output)
+    times = _training_and_costs(run, output)
     installed_fonts = set(get_font_names())
     font = next(name for name in ('Times New Roman', 'Liberation Serif', 'DejaVu Serif') if name in installed_fonts)
     with plt.rc_context({**STYLE, 'font.family': font}):
-        _benchmark(main, output)
-        _subtypes(report, output)
-        times = _training_and_costs(run, output)
+        _benchmark(benchmark, output)
+        _subtypes(subtypes, output)
         with plt.rc_context({'font.size': 9.3, 'axes.linewidth': .65, 'xtick.color': '#223744'}):
             _training_plot(times, output)
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run', required=True, type=Path, help='Completed 21 case benchmark directory')
-    parser.add_argument('--out', required=True, type=Path, help='Destination for the plots and CSV files')
-    args = parser.parse_args()
-    generate_publication_figures(args.run, args.out)

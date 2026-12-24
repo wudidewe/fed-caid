@@ -46,7 +46,10 @@ def run_demo(output=None):
     print(f'Synthetic CPU example | {output.resolve()}', flush=True)
     run_case(output, 'Synthetic', 42, 'synthetic', 'cpu', data=synthetic_data(42))
     report = summarize(output)
+    from .publication_figures import draw_demo
+    draw_demo(report, output / 'figures')
     print(f'Synthetic report | {report / "SUMMARY.md"}', flush=True)
+    print(f'Synthetic figure | {output / "figures"}', flush=True)
     return report
 
 

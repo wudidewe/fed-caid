@@ -52,7 +52,7 @@ After installing the dependencies, open the repository root in PyCharm and run `
 python main.py
 ```
 
-The primary workflow verifies the raw CSVs and reconstructs the grouped partitions and the later day NB15 case from the published recipes. Results are written to `outputs/fresh_forest/`. See the [project README](../README.md) for the output tables.
+The primary workflow verifies the raw CSVs and reconstructs the grouped partitions and the later day NB15 case from the published recipes. Results and figures are written to a new directory under `outputs/fresh_forest/`. To use a separate data location, pass `--data-project` with the parent of the `dataset/` directory. See the [project README](../README.md) for the output tables.
 
 Keep the 12 recipe and row identity files under `src/fedcaid_resources/preparation/` unchanged. Generated caches belong under `data_cache/`, and results under `outputs/`. Follow each provider's terms for dataset use and redistribution.
 

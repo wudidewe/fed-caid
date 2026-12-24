@@ -1,5 +1,12 @@
 # Changelog
 
+## Integrated result export (1.0.0)
+
+The default command now runs the 21 cases, saves the numeric results and draws
+Figures 2 to 5 from the same experiment. It exports PDF, SVG and 1200 dpi RGB PNG
+files. The synthetic CPU example also exports its own plot. The separate check
+of archived timing records produces no figures.
+
 ## Paper reproduction tools (1.0.0)
 
 The source release includes CPU inference sampling and timing, published call

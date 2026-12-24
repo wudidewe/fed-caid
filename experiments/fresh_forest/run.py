@@ -1,4 +1,4 @@
-"""Run the four-dataset forest experiment and the later-day NB15 evaluation from scratch."""
+"""Train the 21 cases, export the tables and figures, and measure CPU inference."""
 
 import argparse
 from datetime import datetime
@@ -20,7 +20,7 @@ def save(path, values):
     path.write_text(json.dumps(values, indent=2), encoding='utf-8')
 
 
-def run_case(run, dataset, seed, protocol, device, *, data=None):
+def run_case(run, dataset, seed, protocol, device, *, data=None, data_project=PROJECT):
     import numpy as np
     import torch
     from experiments.fresh_forest.training import fit_case
@@ -28,7 +28,7 @@ def run_case(run, dataset, seed, protocol, device, *, data=None):
     case = run / protocol / dataset / f'seed{seed}'
     started = perf_counter()
     torch.set_num_threads(4)
-    data, fitted, locks, args = fit_case(PROJECT, dataset, seed, device, case, protocol, data=data)
+    data, fitted, locks, args = fit_case(data_project, dataset, seed, device, case, protocol, data=data)
     from experiments.fresh_forest.external import fit_predict_external
     from experiments.fresh_forest.heads import fit_heads, predict_role, select_gammas
     from experiments.fresh_forest.report import record_predictions
@@ -67,26 +67,68 @@ def run_case(run, dataset, seed, protocol, device, *, data=None):
          prior_accounting='int32 per sender count, pooled int64 broadcast to each client; logical payload only'))
 
 
+def finish_run(run, data_project, total):
+    """Keep training results even if an export or timing step needs to be repeated."""
+    from experiments.fresh_forest.report import summarize
+    from experiments.fresh_forest.outcomes import summarize_outcomes
+    from experiments.fresh_forest.publication_figures import generate_publication_figures
+    from experiments.inference.workflow import measure
+
+    progress = run / 'progress.json'
+    figures = run / 'figures'
+    counts = dict(completed=total, total=total)
+    stage = 'reports'
+    try:
+        save(progress, dict(status='running', stage=stage, **counts))
+        report = summarize(run)
+        summarize_outcomes(run)
+        print(f'Reports: {report}', flush=True)
+        stage = 'figures_2_to_4'
+        save(progress, dict(status='running', stage=stage, **counts))
+        generate_publication_figures(run, figures)
+        print(f'Figures 2 to 4: {figures}', flush=True)
+        stage = 'inference_and_figure_5'
+        save(progress, dict(status='running', stage=stage, **counts))
+        measure(run, run / 'inference', data_project, figures)
+    except Exception as exc:
+        save(progress, dict(status='failed', stage=stage, error=str(exc), **counts))
+        raise
+    save(progress, dict(status='complete', **counts))
+    print(f'Completed {total} cases, reports, CPU timings and figures in {run}', flush=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, help='New output directory for this run')
     parser.add_argument('--device', choices=['cpu', 'cuda'])
+    parser.add_argument('--data-project', type=Path, default=PROJECT,
+                        help='Directory containing dataset/ (default: current project)')
     parser.add_argument('--case', nargs=3, metavar=('PROTOCOL', 'DATASET', 'SEED'), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.case:
         protocol, dataset, seed = args.case
-        run_case(args.out, dataset, int(seed), protocol, args.device)
+        run_case(args.out, dataset, int(seed), protocol, args.device, data_project=args.data_project)
         return
     import torch
-    from experiments.fresh_forest.report import summarize
-    from experiments.fresh_forest.outcomes import summarize_outcomes
     from experiments.fresh_forest.heads import GAMMAS, SETTINGS
+    from src.dataset_preparation import check_raw_sources
+    data_project = args.data_project.resolve()
     run = (args.out or PROJECT / 'outputs' / 'fresh_forest' / datetime.now().strftime('%Y%m%d_%H%M%S')).resolve()
-    run.mkdir(parents=True, exist_ok=False)
+    if run.exists():
+        parser.error(f'Output already exists: {run}. Choose a new directory or omit --out.')
     device = args.device or ('cuda' if torch.cuda.is_available() else 'cpu')
+    if device == 'cuda' and not torch.cuda.is_available():
+        parser.error('CUDA is unavailable. Use --device cpu or install a CUDA build of PyTorch.')
+    print('Checking the four datasets before training ...', flush=True)
+    for dataset in DATASETS:
+        try:
+            check_raw_sources(dataset, data_project / 'dataset')
+        except (ValueError, OSError) as exc:
+            parser.error(f'{dataset}: {exc} See dataset/README.md.')
+    run.mkdir(parents=True, exist_ok=False)
     cases = [('grouped', d, s) for s in SEEDS for d in DATASETS] + [('temporal', 'CIC-UNSW-NB15', 42)]
     save(run / 'plan.json', dict(cases=cases, device=device, versions={p: version(p) for p in
-         ('numpy','scikit-learn','catboost','torch')}, initialized_from='new per-case training on source data',
+         ('numpy','scikit-learn','catboost','torch','matplotlib','Pillow')}, initialized_from='new per-case training on source data',
          forest_settings=SETTINGS, gamma_grid=GAMMAS, primary_route='uniform', sensitivity_route='label_skew',
          selection='per receiver supported-class macro F1 on uniform VAL; ties choose smallest gamma'))
     print(f'Output: {run}', flush=True)
@@ -98,15 +140,13 @@ def main(argv=None):
         print(f'[{i}/{len(cases)}] {protocol} / {dataset} / seed {seed}', flush=True)
         with (case / 'run.log').open('w', encoding='utf-8') as log:
             result = subprocess.run([sys.executable, '-u', '-m', 'experiments.fresh_forest.run', '--case', protocol, dataset,
-                                     str(seed), '--out', str(run), '--device', device], cwd=PROJECT,
+                                     str(seed), '--out', str(run), '--device', device,
+                                     '--data-project', str(data_project)], cwd=PROJECT,
                                     stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:
             save(run / 'progress.json', dict(status='failed', exit_code=result.returncode, **record))
             raise RuntimeError(f'Case failed. See {case / "run.log"}')
-    report = summarize(run)
-    summarize_outcomes(run)
-    save(run / 'progress.json', dict(status='complete', completed=len(cases), total=len(cases)))
-    print(f'Completed {len(cases)} cases. Report: {report}', flush=True)
+    finish_run(run, data_project, len(cases))
 
 
 if __name__ == '__main__':

@@ -61,6 +61,7 @@ def verify(root):
             if not isclose(value, float(row[field]), rel_tol=1e-10):
                 raise ValueError(f"{dataset}: recorded calls disagree with summary ({field})")
         print(f"{dataset}: verified {len(calls)} timings and {len(agreement)} reference comparisons.")
+    return summary
 
 
 if __name__ == "__main__":

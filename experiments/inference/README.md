@@ -9,7 +9,7 @@ The recorded measurements were made on Windows 11 (build 26300) with an AMD Ryze
 Prepare the four datasets following the repository's dataset guide. From the source root, run:
 
 ```console
-python main.py --all-experiments --out outputs/full
+python main.py --out outputs/full
 ```
 
 This trains all 21 cases, draws the benchmark figures, reconstructs the seed 42 timing inputs, measures each dataset and checks the predictions against the benchmark evaluator. Figures are under `outputs/full/figures`. Per call measurements are in `outputs/full/inference/results`.
@@ -22,10 +22,11 @@ python main.py --inference-from outputs/full --out outputs/timing
 
 With CSVs in a different checkout, append `--data-project PATH_TO_DIRECTORY_CONTAINING_DATASET`. The models come from your own benchmark run. The preparation step rebuilds the provider based grouped TEST rows and receiver assignment and matches them to each case audit. Sample arrays stay in your output directory. The published sampling manifests contain class counts and hashes.
 
-To verify the published measurements and draw Figure 5 without datasets or models, run:
+To verify the archived numbers without datasets or models, run the following command.
+It checks the call records only. Figure 5 is drawn after a new CPU measurement.
 
 ```console
-python main.py --verify-inference --out outputs/recorded_figure
+python main.py --verify-inference
 ```
 
 ## Measurements

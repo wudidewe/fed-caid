@@ -1,5 +1,6 @@
 """Reproduce the grouped CPU inference measurements and Figure 5."""
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 
@@ -9,16 +10,17 @@ from .verify_measurements import verify
 PUBLISHED_RESULTS = Path(__file__).parent / 'results'
 
 
-def verify_and_plot(results, figures):
-    from .plot_inference import draw
-
-    verify(results)
-    draw(results / 'summary.csv', figures)
-    print(f'Figure 5: {figures}', flush=True)
+def check_recordings(output=None):
+    """The archived measurements are for numerical verification only."""
+    verify(PUBLISHED_RESULTS)
+    if output is not None:
+        output.mkdir(parents=True, exist_ok=True)
+        copyfile(PUBLISHED_RESULTS / 'summary.csv', output / 'verified_recordings.csv')
 
 
 def measure(run, root, data_project, figures):
     from .check_inputs import check_inputs
+    from .plot_inference import draw
 
     root.mkdir(parents=True, exist_ok=False)
     inputs, results = root / 'inputs', root / 'results'
@@ -31,4 +33,8 @@ def measure(run, root, data_project, figures):
     subprocess.run([sys.executable, '-m', 'experiments.inference.measure_inference',
                     '--run', str(run), '--inputs', str(inputs), '--out', str(results)],
                    check=True, cwd=Path(__file__).resolve().parents[2])
-    verify_and_plot(results, figures)
+    rows = verify(results)
+    figures.mkdir(parents=True, exist_ok=True)
+    copyfile(results / 'summary.csv', figures / 'table_s14_inference.csv')
+    draw(rows, figures)
+    print(f'Figure 5: {figures}', flush=True)

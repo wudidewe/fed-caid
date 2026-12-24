@@ -6,58 +6,84 @@ alarms from a personalized dual head TabM. The earlier compact adapter studies a
 
 [![FedCAID checks](https://github.com/wudidewe/fed-caid/actions/workflows/revision.yml/badge.svg)](https://github.com/wudidewe/fed-caid/actions/workflows/revision.yml)
 
-## Cite the software
+## Quick start without datasets
 
-Each archive preserves the source commit used for the corresponding experiment.
-
-| Evaluation | Source commit | Version DOI |
-| --- | --- | --- |
-| Shared forest benchmark | [00f4446](https://github.com/wudidewe/fed-caid/tree/00f444620ae3d95648969db25a324782735258fe) | [10.5281/zenodo.24972575](https://doi.org/10.5281/zenodo.24972575) |
-| Original development benchmark | [29fc027](https://github.com/wudidewe/fed-caid/tree/29fc027963374bb05b9d3f783ad942e59bd8323d) | [10.5281/zenodo.24857754](https://doi.org/10.5281/zenodo.24857754) |
-| Reserved TEST and public validation | [72b88e2](https://github.com/wudidewe/fed-caid/tree/72b88e2a2d90c2ebcfffc9535be3d63402357b86) | [10.5281/zenodo.24857830](https://doi.org/10.5281/zenodo.24857830) |
-
-## Reproduce the paper and supplement
-
-Download the source with measurement and plotting tools from the [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261209.2), the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.2) or the [Zenodo version series](https://doi.org/10.5281/zenodo.24857752). Use Python 3.11 and place the 19 provider CSV files at the paths in the [dataset guide](dataset/README.md). From the extracted directory run:
+Download the [current GitHub source](https://github.com/wudidewe/fed-caid/archive/refs/heads/master.zip)
+or clone the repository. From the folder containing `main.py`, use a Python 3.11 environment.
 
 ```sh
 python -m pip install -r requirements.txt
-python main.py --all-experiments --out outputs/paper
+python main.py --demo
 ```
 
-Use a new output directory. This command fits the 20 grouped cases and the later day case, evaluates their controls, draws Figures 2 through 4, and measures single record and batch inference for Figure 5 and Table S14. It uses each dataset's grouped seed 42 models for inference on one CPU thread.
+The CPU demo trains three clients on synthetic data and writes a report, a CSV table
+and a sample plot to `outputs/fedcaid_demo/`. It uses the scores it just computed.
+The full experiment below produces the four result figures in the paper.
 
-| Paper or supplement item | Where to find the output under `outputs/paper/` |
-| --- | --- |
-| Detection, class support, paired differences and receiver error rates | `report/`, with split audits and confusion counts in the case directories |
-| Figures 2, 3 and 4, communication and runtime (S6), CAN confusion counts (S11 and S12), and reference contrasts (S13) | `figures/`, including plotting values and CSV tables |
-| Figure 5 and Table S14 | `figures/` for the figure, `inference/results/` for individual calls, prediction agreement, environment and summary |
+## Run the full experiment
 
-To time an existing complete run on another host, keep its fitted models and the provider files and run `python main.py --inference-from outputs/paper --out outputs/timing`. To check the **published** CPU measurements without training or downloading data, run `python main.py --verify-inference --out outputs/published_figure`. This recalculates the summary from the distributed timing records and redraws Figure 5. New measurements report the elapsed time on the machine used.
-
-Figure 1 describes the software workflow. The [earlier studies](#earlier-studies) have separate source snapshots for the historical comparisons cited in the text and supplement.
-
-## Run the primary experiment
-
-1. Open the project root in PyCharm and select a Python 3.11 interpreter. Install [requirements.txt](requirements.txt) in that interpreter.
-2. Place the four original datasets under `dataset/` following the [dataset preparation guide](dataset/README.md).
-3. Run the root [main.py](main.py) with the program arguments empty. The console prints the output directory and the current case.
-
-From a terminal in the repository root, run the following commands.
+Place the 19 original CSV files for the four datasets as shown in the
+[dataset guide](dataset/README.md). The repository contains the preparation recipes.
+The raw datasets stay with their providers.
 
 ```sh
-python -m pip install -r requirements.txt
 python main.py
 ```
 
-The runner trains 21 cases from the source data. It starts new detector weights, fits new forests and calculates the calibration thresholds and prior exponents for every case.
+Running `main.py` with no arguments checks all 19 files, trains the 20 grouped cases
+and the single later day case from scratch, scores the controls and saves the tables.
+It then draws Figures 2 to 4 and measures inference for Figure 5 and Table S14.
+The timing step uses the four seed 42 models trained in this run on one CPU thread.
+All four figures use this run's data. The console prints the new output directory
+under `outputs/fresh_forest/` and the current case. In PyCharm, run the same file
+from the project root with the program arguments empty.
+
+The runner selects CUDA when available and CPU otherwise. To select a device explicitly,
+use `--device cpu` or `--device cuda`. Training all 21 cases can take several hours.
+If your data are in `D:/research/dataset/`, for example, use `--data-project D:/research`.
+
+For a named run, choose a directory that does not yet exist.
+
+```sh
+python main.py --out outputs/paper
+python tools/verify_primary_results.py outputs/paper
+```
+
+The earlier `python main.py --all-experiments` and `python main.py fresh-forest` commands
+run the same pipeline. Run only one of these commands for a full experiment.
+
+| Paper or supplement item | Output relative to the run directory |
+| --- | --- |
+| Detection, class support, paired differences and receiver error rates | `report/`, with split audits and confusion counts in the case directories |
+| Figures 2, 3 and 4, communication and runtime (S6), CAN confusion counts (S11 and S12), and reference contrasts (S13) | `figures/`, including plotting values and CSV tables |
+| Figure 5 and Table S14 | `figures/table_s14_inference.csv` and the plot, plus `inference/results/` for individual calls, prediction agreement, environment and summary |
+
+### Figures and measurements
+
+Every plot has a vector PDF with embedded fonts, an editable SVG and a white RGB PNG at
+1200 dpi. Figure 1 is the workflow diagram. The results are plotted as the experiment runs.
+The tables below are written to `figures/` before the corresponding plots are exported.
+
+| Plot | Data generated in this run |
+| --- | --- |
+| Figure 2, macro F1 across five seeds | `benchmark_macro_f1.csv` |
+| Figure 3, attack subtype precision and recall | `nb15_attack_subtypes.csv` |
+| Figure 4, training time by stage | `training_time_by_seed.csv` and `training_time_summary.csv` |
+| Figure 5, measured CPU latency and throughput | `table_s14_inference.csv` |
+
+To repeat the timing measurement, keep the fitted models and provider files and run
+`python main.py --inference-from outputs/paper`. If the inference directory already
+exists, choose a new path with `--out outputs/timing`. See the
+[timing protocol](experiments/inference/README.md) for the sample and measurement details.
+The optional command `python main.py --verify-inference` checks the archived CPU
+call records numerically. These records are never used to draw the experiment figures.
+
+### Experiment design
 
 | Dataset | Protocol | Seeds |
 | --- | --- | --- |
 | CIC-IoV-2024, Car-Hacking, CIC-IDS-2017, CIC-UNSW-NB15 | Grouped by exact input | 42 to 46 |
 | CIC-UNSW-NB15 | Later day from the same collection | 42 |
-
-To choose a device and output directory, run `python main.py fresh-forest --device cuda --out outputs/fresh_forest/my_run`. Use a new directory for each run. With no device argument, the runner uses CUDA when available and CPU otherwise. An installed wheel provides the same workflow through `python -m experiments.fresh_forest.run` from a directory containing `dataset/`.
 
 ### Training and evaluation
 
@@ -72,7 +98,8 @@ The primary workflow runs on one host. Its shared preprocessing step pools a sam
 
 ### Results
 
-The default output is a new directory under `outputs/fresh_forest/`. The top level `progress.json` records completed cases. Each case has its own `run.log`, calibration and selection records, fitted models, and evaluation results.
+The top level `progress.json` reports completion after the final timing checks and figure exports.
+Each case has its own `run.log`, calibration and selection records, fitted models and evaluation results.
 
 | File | What it contains |
 | --- | --- |
@@ -84,23 +111,33 @@ The default output is a new directory under `outputs/fresh_forest/`. The top lev
 
 The primary macro F1 uses every class present in the evaluation view. The support sensitivity uses classes with at least 30 true observations. Grouped summaries span seeds 42 to 46 and also show seeds 43 to 46 separately. These seeds vary training and routing on the same held-out traffic. The single chronological case gives a point estimate.
 
-After completion, audit the TEST results and seed coverage with `python tools/verify_primary_results.py outputs/fresh_forest/my_run`, replacing the example path with the run directory printed by the program. Add `--reference outputs/fresh_forest/previous_run` to compare numerical results with an earlier full run.
+The verification script recalculates the metrics and paired intervals and saves
+`report/verification.json` and `report/formal_comparison.csv`. Add
+`--reference outputs/fresh_forest/previous_run` to compare two runs. Timing depends on the
+host and load. GPU CatBoost training can produce different predictions at a fixed seed.
+Repeated inputs can amplify the effect of a changed prediction on the reported rates.
 
 See the [software comparison](docs/software_comparison.md) for the scope of related tools.
 
-## Installation and tests
+## Tests
 
 Python 3.11 is the version used for the recorded experiments. From the repository root:
 
 ```sh
-python -m pip install -r requirements.txt
 python -m unittest discover -v
-python main.py --demo
 ```
 
 The tests cover exact input grouping, chronological splits, threshold calibration, subtype voting and the paired comparisons. The CPU example trains all three clients on generated records, fits the forests and local CatBoost controls, and writes both TEST routes and a summary under `outputs/fedcaid_demo/`. The example works without the provider CSVs.
 
-GitHub Actions runs the tests on Ubuntu and Windows and installs the wheel into a separate environment. The wheel includes the vendored model code and all twelve dataset preparation files. From a working directory containing the documented `dataset/` layout, start the installed benchmark with `python -m experiments.fresh_forest.run`.
+GitHub Actions tests the CPU example, plot export and wheel installation on Ubuntu and Windows. The wheel includes the vendored model code, all twelve dataset preparation files and the plotting code. From a working directory containing the documented `dataset/` layout, start the installed benchmark with `python -m experiments.fresh_forest.run`.
+
+## Archived paper version
+
+The paper reproduction source is pinned to [GitHub commit 0412102](https://github.com/wudidewe/fed-caid/tree/0412102b4551db4e010ea2dd84c31ff3d33b6904),
+[Zenodo version 10.5281/zenodo.24998350](https://doi.org/10.5281/zenodo.24998350)
+and the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.2).
+In that snapshot use `python main.py --all-experiments` for training and figures.
+The current GitHub branch runs training, measurement and figure export by default.
 
 ## Earlier studies
 
@@ -113,9 +150,9 @@ python tools/reproduce_archived.py all --data-dir dataset
 
 Use `development`, `reserved-test` or `score-margins` in place of `all` to select one workflow. The development and reserved TEST runners use the pinned source versions in the archive table. The score margin diagnostic uses the source subset bundled from [commit 108f487](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366). The [current dataset guide](dataset/README.md) lists the provider sources for all three workflows.
 
-The historical launcher uses the Zenodo archives by default. To fetch the same
-historical sources from the public Gitee mirror instead, append
-`--repository https://gitee.com/liuluz/fed-caid.git`.
+The launcher retrieves the [development](https://doi.org/10.5281/zenodo.24857754) and
+[reserved test](https://doi.org/10.5281/zenodo.24857830) sources from Zenodo.
+Use `--archive-dir PATH` for local copies of the two source ZIP files.
 
 ## License
 
