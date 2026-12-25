@@ -131,24 +131,31 @@ The tests cover exact input grouping, chronological splits, threshold calibratio
 
 GitHub Actions tests the CPU example, plot export and wheel installation on Ubuntu and Windows. The wheel includes the vendored model code, all twelve dataset preparation files and the plotting code. From a working directory containing the documented `dataset/` layout, start the installed benchmark with `python -m experiments.fresh_forest.run`.
 
-## Archived paper version
+## Reproduction release
 
-The paper reproduction source is pinned to [GitHub commit 0412102](https://github.com/wudidewe/fed-caid/tree/0412102b4551db4e010ea2dd84c31ff3d33b6904),
-[Zenodo version 10.5281/zenodo.24998350](https://doi.org/10.5281/zenodo.24998350)
-and the [Gitee source mirror](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261209.2).
-In that snapshot use `python main.py --all-experiments` for training and figures.
-The current GitHub branch runs training, measurement and figure export by default.
+The [GitHub release](https://github.com/wudidewe/fed-caid/releases/tag/forest-reproduction-20261225)
+and [Gitee source](https://gitee.com/liuluz/fed-caid/tree/forest-reproduction-20261225)
+use the tag `forest-reproduction-20261225` for FedCAID 1.0.0.
+The GitHub release lists the DOI for this version. In the
+[Zenodo version history](https://doi.org/10.5281/zenodo.24857752), select that tag
+to obtain the matching source and timing records.
 
-## Earlier studies
+For a check without the provider datasets, run `python main.py --verify-inference`.
+The archived calls in `experiments/inference/results/` were measured on 24 December
+2026 (UTC) and correspond to Figure 5 and Table S14. Running `python main.py`
+with the data measures the new models and plots those measurements.
 
-The supplementary notes to Tables S3 and S10 describe the compact adapter, shared linear head and earlier scale measurements. To run the archived workflows from this release, install their additional dependency and point the launcher at your provider data:
+## Optional historical workflows
+
+The separate compact adapter and linear head studies use earlier source archives.
+These are independent of the 21 cases above. To run them with your provider data:
 
 ```sh
 python -m pip install psutil==5.9.8
 python tools/reproduce_archived.py all --data-dir dataset
 ```
 
-Use `development`, `reserved-test` or `score-margins` in place of `all` to select one workflow. The development and reserved TEST runners use the pinned source versions in the archive table. The score margin diagnostic uses the source subset bundled from [commit 108f487](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366). The [current dataset guide](dataset/README.md) lists the provider sources for all three workflows.
+Use `development`, `reserved-test` or `score-margins` in place of `all` to select one workflow. The development and reserved TEST runners use pinned source versions from Zenodo. The score margin diagnostic uses the source subset bundled from [commit 108f487](https://github.com/wudidewe/fed-caid/tree/108f487d8676505f619b4913525b692104392366). The [current dataset guide](dataset/README.md) lists the provider sources for all three workflows.
 
 The launcher retrieves the [development](https://doi.org/10.5281/zenodo.24857754) and
 [reserved test](https://doi.org/10.5281/zenodo.24857830) sources from Zenodo.

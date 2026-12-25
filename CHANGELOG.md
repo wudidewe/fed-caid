@@ -5,7 +5,9 @@
 The default command now runs the 21 cases, saves the numeric results and draws
 Figures 2 to 5 from the same experiment. It exports PDF, SVG and 1200 dpi RGB PNG
 files. The synthetic CPU example also exports its own plot. The separate check
-of archived timing records produces no figures.
+of archived timing records produces no figures. The release includes all
+18,504 measured call times from the full run and 144 checks of the alarm
+and class predictions used for Figure 5 and Table S14.
 
 ## Paper reproduction tools (1.0.0)
 
